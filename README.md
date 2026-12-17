@@ -35,7 +35,33 @@ Design decisions are recorded in [`docs/adr`](docs/adr), and incidents in [`docs
 
 ## Running locally
 
-Requirements: JDK 21. Gradle itself needs JDK 17 or newer, so point `JAVA_HOME` at a modern JDK.
+### Requirements
+
+- **JDK 21.** Gradle itself needs JDK 17 or newer, so point `JAVA_HOME` at a modern JDK.
+- **Docker** with Compose v2 (Docker Desktop on Windows and macOS). Give it at least 4 GB of memory; the
+  stack uses about 2.5 GB.
+- **make** is optional. On Windows, `infra/stack.ps1` runs the same commands.
+
+### 1. Start the local stack
+
+Kafka, Schema Registry, MongoDB, Elasticsearch, Redis and a Kafka UI, all defined in
+[`infra/docker-compose.yml`](infra/docker-compose.yml). Run these from the repo root:
+
+| What                                  | make                  | Windows PowerShell                | Plain Docker Compose                                          |
+| ------------------------------------- | --------------------- | --------------------------------- | ------------------------------------------------------------- |
+| Start, wait until healthy             | `make up`             | `.\infra\stack.ps1 up`            | `docker compose -f infra/docker-compose.yml up -d --wait`     |
+| Start with Kibana too                 | `make up KIBANA=1`    | `.\infra\stack.ps1 up -Kibana`    | add `--profile kibana` before `up`                            |
+| Stop, keep the data                   | `make down`           | `.\infra\stack.ps1 down`          | `docker compose -f infra/docker-compose.yml down`             |
+| Stop and **delete all data**          | `make reset`          | `.\infra\stack.ps1 reset`         | `docker compose -f infra/docker-compose.yml down -v`          |
+| Follow logs (all, or one service)     | `make logs S=kafka`   | `.\infra\stack.ps1 logs kafka`    | `docker compose -f infra/docker-compose.yml logs -f kafka`    |
+
+`up` returns once every health check passes (about 25 seconds after the first image download) and fails
+after 2 minutes if one does not. On start-up a one-off `kafka-init` container creates the topics
+`board.polled`, `jobs.new`, `jobs.updated` and `jobs.closed` (3 partitions each). Automatic topic creation is
+off, so a misspelled topic name fails loudly. Data lives in named volumes and survives `down`; only `reset`
+deletes it.
+
+### 2. Build and run the services
 
 ```bash
 ./gradlew build                # compile, check formatting and test every module
@@ -43,8 +69,37 @@ Requirements: JDK 21. Gradle itself needs JDK 17 or newer, so point `JAVA_HOME` 
 ./gradlew spotlessApply        # fix formatting
 ```
 
-The local stack (Kafka, Schema Registry, MongoDB, Elasticsearch, Redis) arrives with Docker Compose in a later
-step.
+### Ports and UIs
+
+Services you run on your machine (`bootRun`, tests) use the **host** address. Containers on the stack's
+network use the **container** address.
+
+| Service         | Host address                                   | Container address            | Notes                                       |
+| --------------- | ---------------------------------------------- | ---------------------------- | ------------------------------------------- |
+| Kafka           | `localhost:9092`                               | `kafka:29092`                | KRaft mode, one broker, no ZooKeeper        |
+| Schema Registry | [http://localhost:8081](http://localhost:8081) | `http://schema-registry:8081` | Avro schemas, e.g. `/subjects`              |
+| MongoDB         | `mongodb://localhost:27017`                    | `mongodb://mongodb:27017`    | No authentication                           |
+| Elasticsearch   | [http://localhost:9200](http://localhost:9200) | `http://elasticsearch:9200`  | Single node, security off, 1 GB heap        |
+| Redis           | `localhost:6379`                               | `redis:6379`                 | Append-only file on                         |
+| **Kafka UI**    | [http://localhost:8089](http://localhost:8089) |                              | Topics, messages, consumer groups, schemas  |
+| **Kibana**      | [http://localhost:5601](http://localhost:5601) |                              | Only when started with Kibana               |
+
+Port 8080 is left free for the `api` service.
+
+> **Local use only.** Nothing in this stack has a password, and Elasticsearch runs with security disabled. Never
+> reuse these settings in anything reachable from the internet.
+
+### Quick checks
+
+```bash
+curl localhost:9200                                                      # Elasticsearch: cluster info
+docker compose -f infra/docker-compose.yml exec redis redis-cli ping     # Redis: PONG
+docker compose -f infra/docker-compose.yml exec mongodb mongosh --quiet --eval "db.adminCommand('ping')"
+
+# Kafka: type a message, press Enter, then Ctrl+C
+docker compose -f infra/docker-compose.yml exec kafka kafka-console-producer --bootstrap-server localhost:9092 --topic board.polled
+docker compose -f infra/docker-compose.yml exec kafka kafka-console-consumer --bootstrap-server localhost:9092 --topic board.polled --from-beginning
+```
 
 ## Project layout
 
@@ -52,6 +107,8 @@ step.
 build-logic/              convention plugins shared by all modules
 gradle/libs.versions.toml one place for every dependency version
 <module>/                 one Gradle module per service
+infra/                    local stack: docker-compose.yml and stack.ps1
+Makefile                  up, down, reset and logs for the local stack
 docs/adr/                 architecture decision records
 docs/incidents/           incident log and template
 ```
