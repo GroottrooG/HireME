@@ -48,7 +48,7 @@ companies:
   - { name: Microsoft, domain: microsoft.com, careersUrl: "https://careers.microsoft.com/", atsType: eightfold, boardUrl: "https://apply.careers.microsoft.com/careers", tier: 1, notes: "Limits automated requests strictly (HTTP 429)." }
   - { name: Amazon, domain: amazon.com, careersUrl: "https://www.amazon.jobs/en/", atsType: in-house, boardUrl: "https://www.amazon.jobs/en/search.json?normalized_country_code%5B%5D=IND", tier: 1 }
   - { name: Atlassian, domain: atlassian.com, careersUrl: "https://www.atlassian.com/company/careers/all-jobs", atsType: icims, boardUrl: "https://careers-apac-atlassian.icims.com/jobs/search", tier: 1, notes: "The careers page links each job to iCIMS, but the iCIMS search itself timed out (HTTP 504) when checked." }
-  - { name: Uber, domain: uber.com, careersUrl: "https://www.uber.com/us/en/careers/", atsType: unknown, tier: 1, notes: "The careers page refuses automated requests (HTTP 406); check it in a browser." }
+  - { name: Uber, domain: uber.com, careersUrl: "https://jobs.uber.com/en/jobs/", atsType: unknown, boardUrl: "https://jobs.uber.com/en/jobs/sitemap.xml", tier: 1, notes: "The sitemap lists every job with its update time, but job pages are behind a Cloudflare check." }
   - { name: Stripe, domain: stripe.com, careersUrl: "https://stripe.com/jobs", atsType: greenhouse, boardSlug: stripe, tier: 1 }
   - { name: Databricks, domain: databricks.com, careersUrl: "https://www.databricks.com/company/careers", atsType: greenhouse, boardSlug: databricks, tier: 1 }
   - { name: Rubrik, domain: rubrik.com, careersUrl: "https://www.rubrik.com/company/careers", atsType: greenhouse, boardSlug: rubrik, tier: 1 }
