@@ -110,7 +110,8 @@ services:
       start_period: 20s
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.0
+    # Must be 9.x: the Elasticsearch client in Spring Boot 4 is refused by 8.x servers.
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.6
     ports:
       - "9200:9200"
     environment:
@@ -132,7 +133,7 @@ services:
       start_period: 30s
 
   kibana:
-    image: docker.elastic.co/kibana/kibana:8.19.0
+    image: docker.elastic.co/kibana/kibana:9.5.6
     profiles: ["kibana"]
     depends_on:
       elasticsearch:
