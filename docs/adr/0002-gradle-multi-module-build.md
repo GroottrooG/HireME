@@ -4,7 +4,7 @@ Date: 2026-12-17
 
 ## Status
 
-Accepted
+Accepted. The choice of the Kotlin DSL is superseded by [ADR 3](0003-groovy-dsl-for-build-scripts.md).
 
 ## Context
 

@@ -1,0 +1,9 @@
+plugins {
+    // Turns each src/main/groovy/*.gradle file into a plugin the modules can apply by name.
+    id 'groovy-gradle-plugin'
+}
+
+dependencies {
+    implementation libs.spring.boot.gradle.plugin
+    implementation libs.spotless.gradle.plugin
+}
