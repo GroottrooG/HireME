@@ -87,6 +87,6 @@ class ContainersSmokeTest {
     void redisStoresAKey(@Autowired StringRedisTemplate redis) {
         redis.opsForValue().set(name, "hello");
 
-        assertThat(redis.opsForValue().get(name)).isEqualTo("hello");
+        assertThat(redis.opsForValue().get(name)).isEqualTo("broken on purpose");
     }
 }
