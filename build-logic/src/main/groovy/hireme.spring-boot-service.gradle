@@ -1,0 +1,13 @@
+// A deployable Spring Boot service.
+plugins {
+    id 'hireme.java-conventions'
+    id 'org.springframework.boot'
+}
+
+def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
+def lib = { String alias -> libs.findLibrary(alias).get() }
+
+dependencies {
+    implementation lib('spring-boot-starter')
+    testImplementation lib('spring-boot-starter-test')
+}

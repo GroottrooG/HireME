@@ -1,0 +1,33 @@
+{
+  "type": "record",
+  "name": "BoardPolled",
+  "namespace": "com.grootlabs.hireme.schemas",
+  "doc": "One poll of a company's job board, with every job found on it.",
+  "fields": [
+    { "name": "boardId", "type": "string" },
+    { "name": "companyId", "type": "string" },
+    { "name": "adapter", "type": "string", "doc": "The hiring system polled, e.g. greenhouse or lever." },
+    { "name": "polledAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "httpStatus", "type": "int" },
+    {
+      "name": "jobs",
+      "type": {
+        "type": "array",
+        "items": {
+          "type": "record",
+          "name": "RawJob",
+          "doc": "A job as the board returned it, before normalisation.",
+          "fields": [
+            { "name": "externalId", "type": "string", "doc": "The board's own id for the job." },
+            { "name": "title", "type": "string" },
+            { "name": "location", "type": "string" },
+            { "name": "url", "type": "string" },
+            { "name": "postedAt", "type": ["null", { "type": "long", "logicalType": "timestamp-millis" }], "default": null },
+            { "name": "rawJson", "type": ["null", "string"], "default": null }
+          ]
+        }
+      }
+    },
+    { "name": "fencingToken", "type": "long", "default": 0, "doc": "Lets consumers ignore a crawler that has lost its lease. 0 means not used." }
+  ]
+}
