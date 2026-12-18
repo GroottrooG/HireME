@@ -3,3 +3,14 @@ spring:
     name: crawler
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+
+crawler:
+  http:
+    connect-timeout: 5s
+    request-timeout: 10s
+    # Sent to job boards in the User-Agent. Set it in your environment; never commit a personal address.
+    contact-email: ${CRAWLER_CONTACT_EMAIL:nizamasyed@gmail.com}
+  greenhouse:
+    url: https://boards-api.greenhouse.io/v1/boards
+  lever:
+    url: https://api.lever.co/v0/postings

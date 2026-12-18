@@ -4,6 +4,7 @@ avro = "1.12.2"
 resilience4j = "2.3.0"
 spotless = "8.1.0"
 palantir-java-format = "2.81.0"
+wiremock = "3.13.3"
 
 [libraries]
 # Bill of materials: pins Spring, Spring Kafka, Testcontainers, Lombok, JUnit and more
@@ -11,6 +12,7 @@ spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-depe
 
 spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-jackson = { module = "org.springframework.boot:spring-boot-starter-jackson" }
 spring-boot-starter-kafka = { module = "org.springframework.boot:spring-boot-starter-kafka" }
 spring-boot-starter-data-mongodb = { module = "org.springframework.boot:spring-boot-starter-data-mongodb" }
 spring-boot-starter-elasticsearch = { module = "org.springframework.boot:spring-boot-starter-elasticsearch" }
@@ -21,6 +23,7 @@ lombok = { module = "org.projectlombok:lombok" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 assertj-core = { module = "org.assertj:assertj-core" }
+wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
 testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka" }
 testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb" }
 testcontainers-elasticsearch = { module = "org.testcontainers:testcontainers-elasticsearch" }

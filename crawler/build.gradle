@@ -7,6 +7,8 @@ description = 'Polls company job boards and publishes board.polled events.'
 dependencies {
     implementation project(':common-schemas')
     implementation libs.spring.boot.starter.data.mongodb
+    implementation libs.spring.boot.starter.jackson
+    testImplementation libs.wiremock.standalone
 }
 
 // Ship the company list inside the crawler's jar.
