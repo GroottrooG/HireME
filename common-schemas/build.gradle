@@ -1,5 +1,31 @@
+import com.grootlabs.hireme.gradle.RegisterSchemas
+
 plugins {
     id 'hireme.java-library'
+    id 'hireme.avro'
 }
 
-description = 'Event schemas shared by every service (Avro schemas arrive in KAN-12).'
+description = 'Avro event schemas shared by every service.'
+
+dependencies {
+    api libs.avro
+
+    testImplementation libs.junit.jupiter
+    testImplementation libs.assertj.core
+}
+
+// ./gradlew :common-schemas:registerSchemas [-PschemaRegistryUrl=http://host:8081]
+tasks.register('registerSchemas', RegisterSchemas) {
+    group = 'schema registry'
+    description = 'Registers every event schema in Schema Registry with FULL compatibility.'
+    registryUrl = providers.gradleProperty('schemaRegistryUrl').orElse('http://localhost:8081')
+    compatibility = 'FULL'
+    schemaDir = layout.projectDirectory.dir('src/main/avro')
+    // Kafka's default naming: the schema of a topic's message value is "<topic>-value".
+    subjects = [
+        'board.polled-value': 'BoardPolled.avsc',
+        'jobs.new-value'    : 'JobEvent.avsc',
+        'jobs.updated-value': 'JobEvent.avsc',
+        'jobs.closed-value' : 'JobEvent.avsc',
+    ]
+}

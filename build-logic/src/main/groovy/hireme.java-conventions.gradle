@@ -43,6 +43,7 @@ tasks.withType(Test).configureEach {
 spotless {
     lineEndings = com.diffplug.spotless.LineEnding.UNIX
     java {
+        targetExclude 'build/**' // generated code
         palantirJavaFormat(libs.findVersion('palantir-java-format').get().requiredVersion)
         removeUnusedImports()
         trimTrailingWhitespace()

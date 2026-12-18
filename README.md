@@ -69,6 +69,17 @@ deletes it.
 ./gradlew spotlessApply        # fix formatting
 ```
 
+### 3. Register the event schemas
+
+```bash
+./gradlew :common-schemas:registerSchemas    # needs the local stack running
+```
+
+Events are Avro records in [`common-schemas/src/main/avro`](common-schemas/src/main/avro), and `build` generates
+their Java classes. This command registers them in Schema Registry with `FULL` compatibility, and fails if a
+change is incompatible. Run it again after changing a schema or after `reset`. See
+[ADR 4](docs/adr/0004-avro-with-full-compatibility.md) for what may change safely.
+
 ### Ports and UIs
 
 Services you run on your machine (`bootRun`, tests) use the **host** address. Containers on the stack's

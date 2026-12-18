@@ -1,6 +1,6 @@
 [versions]
 spring-boot = "4.2.0"
-avro = "1.12.1"
+avro = "1.12.2"
 resilience4j = "2.3.0"
 spotless = "8.1.0"
 palantir-java-format = "2.81.0"
@@ -14,7 +14,9 @@ spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-star
 spring-kafka = { module = "org.springframework.kafka:spring-kafka" }
 spring-kafka-test = { module = "org.springframework.kafka:spring-kafka-test" }
 lombok = { module = "org.projectlombok:lombok" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+assertj-core = { module = "org.assertj:assertj-core" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 testcontainers-kafka = { module = "org.testcontainers:testcontainers-kafka" }
 testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb" }
@@ -23,6 +25,7 @@ testcontainers-elasticsearch = { module = "org.testcontainers:testcontainers-ela
 avro = { module = "org.apache.avro:avro", version.ref = "avro" }
 resilience4j-spring-boot = { module = "io.github.resilience4j:resilience4j-spring-boot3", version.ref = "resilience4j" }
 
-# Gradle plugins, used by the convention plugins in build-logic
+# Used by the convention plugins in build-logic
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+avro-compiler = { module = "org.apache.avro:avro-compiler", version.ref = "avro" }

@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "JobEvent",
+  "namespace": "com.grootlabs.hireme.schemas",
+  "doc": "A job appeared, changed or closed. Used on jobs.new, jobs.updated and jobs.closed.",
+  "fields": [
+    { "name": "type", "type": { "type": "enum", "name": "JobEventType", "symbols": ["NEW", "UPDATED", "CLOSED"] } },
+    { "name": "fingerprint", "type": "string", "doc": "Identifies the same job across polls." },
+    { "name": "companyId", "type": "string" },
+    { "name": "externalId", "type": "string", "doc": "The board's own id for the job." },
+    { "name": "title", "type": "string" },
+    { "name": "normalizedTitle", "type": ["null", "string"], "default": null },
+    { "name": "locations", "type": { "type": "array", "items": "string" } },
+    { "name": "remote", "type": ["null", "boolean"], "default": null, "doc": "Null when the board does not say." },
+    { "name": "url", "type": "string" },
+    { "name": "firstSeenAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "postedAt", "type": ["null", { "type": "long", "logicalType": "timestamp-millis" }], "default": null }
+  ]
+}
