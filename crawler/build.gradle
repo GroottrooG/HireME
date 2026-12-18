@@ -6,4 +6,10 @@ description = 'Polls company job boards and publishes board.polled events.'
 
 dependencies {
     implementation project(':common-schemas')
+    implementation libs.spring.boot.starter.data.mongodb
+}
+
+// Ship the company list inside the crawler's jar.
+tasks.named('processResources') {
+    from rootProject.file('data/companies.yaml')
 }

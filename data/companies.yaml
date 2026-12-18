@@ -1,0 +1,65 @@
+# Companies whose job boards HireMe polls. The crawler copies this list into MongoDB when it starts.
+#
+#   domain     identifies the company; never change it once it is in use
+#   atsType    the hiring system behind the job board; see AtsType.java for the allowed values
+#   boardSlug  the company's name in that system, when the board is found by name
+#   boardUrl   the board's address, when a name is not enough
+#   tier       1 = most wanted, 3 = least
+#
+# Checked on 2026-12-19 against public careers pages and the hiring systems' public job boards only.
+# Never use LinkedIn or Naukri as a source.
+
+companies:
+  # --- Indian product companies and unicorns ---
+  - { name: Razorpay, domain: razorpay.com, careersUrl: "https://razorpay.com/careers/", atsType: greenhouse, boardSlug: razorpaysoftwareprivatelimited, tier: 1 }
+  - { name: PhonePe, domain: phonepe.com, careersUrl: "https://www.phonepe.com/careers/job-openings/", atsType: smartrecruiters, boardSlug: PHONEPELIMITED, tier: 1, notes: "Found through the apply links in the careers page's own job list." }
+  - { name: CRED, domain: cred.club, careersUrl: "https://careers.cred.club/", atsType: lever, boardSlug: cred, tier: 1 }
+  - { name: Groww, domain: groww.in, careersUrl: "https://groww.in/careers", atsType: greenhouse, boardSlug: groww, tier: 1 }
+  - { name: Zerodha, domain: zerodha.com, careersUrl: "https://careers.zerodha.com/", atsType: in-house, boardUrl: "https://careers.zerodha.com/api/jobs", tier: 1 }
+  - { name: Meesho, domain: meesho.com, careersUrl: "https://www.meesho.io/jobs", atsType: lever, boardSlug: meesho, tier: 1 }
+  - { name: Flipkart, domain: flipkart.com, careersUrl: "https://www.flipkartcareers.com/", atsType: turbohire, boardUrl: "https://flipkart.turbohire.co/careerpage/4d757ba0-3d57-448a-b82c-238ed87ac90f", tier: 1 }
+  - { name: Swiggy, domain: swiggy.com, careersUrl: "https://careers.swiggy.com/", atsType: smartrecruiters, boardSlug: swiggy, tier: 1 }
+  - { name: Eternal (Zomato), domain: eternal.com, careersUrl: "https://www.eternal.com/careers/", atsType: unknown, tier: 1, notes: "The careers page names no hiring system. The Lever board called eternal belongs to a different company." }
+  - { name: Zepto, domain: zepto.com, careersUrl: "https://www.zepto.com/careers", atsType: unknown, tier: 1, notes: "The careers page returns nothing to automated requests; check it in a browser." }
+  - { name: Postman, domain: postman.com, careersUrl: "https://www.postman.com/company/careers/", atsType: workday, boardUrl: "https://postman.wd108.myworkdayjobs.com/careers", tier: 1 }
+  - { name: BrowserStack, domain: browserstack.com, careersUrl: "https://www.browserstack.com/careers", atsType: workday, boardUrl: "https://browserstack.wd3.myworkdayjobs.com/External", tier: 1 }
+  - { name: Juspay, domain: juspay.io, careersUrl: "https://juspay.io/careers", atsType: in-house, boardUrl: "https://joinus.juspay.in/api/careerJobOpening", tier: 2 }
+  - { name: Atlan, domain: atlan.com, careersUrl: "https://atlan.com/careers/", atsType: ashby, boardSlug: atlan, tier: 2 }
+  - { name: Freshworks, domain: freshworks.com, careersUrl: "https://www.freshworks.com/company/careers/", atsType: smartrecruiters, boardSlug: Freshworks, tier: 2 }
+  - { name: Zoho, domain: zoho.com, careersUrl: "https://www.zoho.com/careers/", atsType: zoho-recruit, boardUrl: "https://careers.zohocorp.com/jobs/Careers", tier: 2 }
+  - { name: Paytm, domain: paytm.com, careersUrl: "https://paytm.com/careers/", atsType: lever, boardSlug: paytm, tier: 2 }
+  - { name: InMobi, domain: inmobi.com, careersUrl: "https://www.inmobi.com/company/careers", atsType: greenhouse, boardSlug: inmobi, tier: 2 }
+  - { name: Urban Company, domain: urbancompany.com, careersUrl: "https://careers.urbancompany.com/", atsType: in-house, boardUrl: "https://careers.urbancompany.com/", tier: 2, notes: "The page loads its jobs from the company's own API; the exact request still has to be worked out." }
+  - { name: Navi, domain: navi.com, careersUrl: "https://navi.com/careers", atsType: turbohire, boardUrl: "https://navi.turbohire.co/dashboardv2", tier: 2, notes: "The Ashby board called navi belongs to a different company." }
+  - { name: ShareChat, domain: sharechat.com, careersUrl: "https://sharechat.com/careers", atsType: mynexthire, boardUrl: "https://sharechat.mynexthire.com/employer/jobs", tier: 2 }
+  - { name: Rapido, domain: rapido.bike, careersUrl: "https://www.rapido.bike/Careers", atsType: darwinbox, boardUrl: "https://rapido.darwinbox.in/ms/candidate/careers", tier: 2 }
+  - { name: ACKO, domain: acko.com, careersUrl: "https://www.acko.com/careers/", atsType: kula, boardSlug: acko, tier: 2 }
+  - { name: slice, domain: slice.bank.in, careersUrl: "https://slice.bank.in/careers", atsType: kula, boardSlug: slice, tier: 2, notes: "The Greenhouse board called slice belongs to a different company." }
+  - { name: Jupiter, domain: jupiter.money, careersUrl: "https://jupiter.money/careers/", atsType: keka, boardUrl: "https://jupiter.keka.com/careers", tier: 2 }
+  - { name: Druva, domain: druva.com, careersUrl: "https://www.druva.com/about/careers", atsType: greenhouse, boardSlug: druva, tier: 2 }
+  - { name: HackerRank, domain: hackerrank.com, careersUrl: "https://www.hackerrank.com/careers/", atsType: greenhouse, boardSlug: hackerrank, tier: 2 }
+  - { name: Sprinklr, domain: sprinklr.com, careersUrl: "https://www.sprinklr.com/careers/", atsType: workday, boardUrl: "https://sprinklr.wd1.myworkdayjobs.com/careers", tier: 2 }
+  - { name: Icertis, domain: icertis.com, careersUrl: "https://www.icertis.com/company/careers/", atsType: oracle, boardUrl: "https://iaaviz.fa.ocs.oraclecloud.com/hcmUI/CandidateExperience/en/sites/Jobs-at-Icertis/", tier: 3 }
+  - { name: Whatfix, domain: whatfix.com, careersUrl: "https://whatfix.com/careers/", atsType: recruiterbox, boardUrl: "https://whatfix101.recruiterbox.com/", tier: 3, notes: "The SmartRecruiters board called whatfix only holds an old test job." }
+  - { name: Ola, domain: olacabs.com, careersUrl: "https://www.olacabs.com/careers", atsType: turbohire, boardUrl: "https://olacareers.turbohire.co/careerpage/e0c1eb37-eb7a-4ca4-bcc5-d59ce4ce9212", tier: 3 }
+
+  # --- Global companies with engineering offices in India ---
+  - { name: Google, domain: google.com, careersUrl: "https://www.google.com/about/careers/applications/", atsType: in-house, boardUrl: "https://www.google.com/about/careers/applications/jobs/results/?location=India", tier: 1 }
+  - { name: Microsoft, domain: microsoft.com, careersUrl: "https://careers.microsoft.com/", atsType: eightfold, boardUrl: "https://apply.careers.microsoft.com/careers", tier: 1, notes: "Limits automated requests strictly (HTTP 429)." }
+  - { name: Amazon, domain: amazon.com, careersUrl: "https://www.amazon.jobs/en/", atsType: in-house, boardUrl: "https://www.amazon.jobs/en/search.json?normalized_country_code%5B%5D=IND", tier: 1 }
+  - { name: Atlassian, domain: atlassian.com, careersUrl: "https://www.atlassian.com/company/careers/all-jobs", atsType: icims, boardUrl: "https://careers-apac-atlassian.icims.com/jobs/search", tier: 1, notes: "The careers page links each job to iCIMS, but the iCIMS search itself timed out (HTTP 504) when checked." }
+  - { name: Uber, domain: uber.com, careersUrl: "https://www.uber.com/us/en/careers/", atsType: unknown, tier: 1, notes: "The careers page refuses automated requests (HTTP 406); check it in a browser." }
+  - { name: Stripe, domain: stripe.com, careersUrl: "https://stripe.com/jobs", atsType: greenhouse, boardSlug: stripe, tier: 1 }
+  - { name: Databricks, domain: databricks.com, careersUrl: "https://www.databricks.com/company/careers", atsType: greenhouse, boardSlug: databricks, tier: 1 }
+  - { name: Rubrik, domain: rubrik.com, careersUrl: "https://www.rubrik.com/company/careers", atsType: greenhouse, boardSlug: rubrik, tier: 1 }
+  - { name: NVIDIA, domain: nvidia.com, careersUrl: "https://www.nvidia.com/en-us/about-nvidia/careers/", atsType: workday, boardUrl: "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite", tier: 1, notes: "Eightfold runs the search page at jobs.nvidia.com; the jobs are also public on Workday." }
+  - { name: Adobe, domain: adobe.com, careersUrl: "https://careers.adobe.com/us/en", atsType: workday, boardUrl: "https://adobe.wd5.myworkdayjobs.com/external_experienced", tier: 1, notes: "Phenom runs the careers site in front of Workday." }
+  - { name: Salesforce, domain: salesforce.com, careersUrl: "https://www.salesforce.com/company/careers/", atsType: workday, boardUrl: "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site", tier: 1 }
+  - { name: Coinbase, domain: coinbase.com, careersUrl: "https://www.coinbase.com/careers", atsType: greenhouse, boardSlug: coinbase, tier: 2 }
+  - { name: MongoDB, domain: mongodb.com, careersUrl: "https://www.mongodb.com/company/careers", atsType: greenhouse, boardSlug: mongodb, tier: 2 }
+  - { name: Okta, domain: okta.com, careersUrl: "https://www.okta.com/company/careers/", atsType: greenhouse, boardSlug: okta, tier: 2 }
+  - { name: Snowflake, domain: snowflake.com, careersUrl: "https://careers.snowflake.com/us/en", atsType: ashby, boardSlug: snowflake, tier: 2, notes: "Phenom runs the careers site in front of Ashby." }
+  - { name: PayPal, domain: paypal.com, careersUrl: "https://careers.pypl.com/home/", atsType: workday, boardUrl: "https://paypal.wd1.myworkdayjobs.com/jobs", tier: 2 }
+  - { name: Visa, domain: visa.com, careersUrl: "https://corporate.visa.com/en/jobs/", atsType: workday, boardUrl: "https://visa.wd5.myworkdayjobs.com/Visa", tier: 2 }
+  - { name: Intuit, domain: intuit.com, careersUrl: "https://www.intuit.com/careers/", atsType: radancy, boardUrl: "https://jobs.intuit.com/search-jobs/India", tier: 2, notes: "The search site loads its files from TalentBrew, which is Radancy's platform." }
+  - { name: Thoughtworks, domain: thoughtworks.com, careersUrl: "https://www.thoughtworks.com/careers/jobs", atsType: ashby, boardSlug: thoughtworks, tier: 3, notes: "The careers page has its own job list; we have not compared it with the Ashby board." }

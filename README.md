@@ -36,6 +36,33 @@ api: sign-up, subscriptions, resume upload and the web app
 
 Design decisions are recorded in [`docs/adr`](docs/adr), and incidents in [`docs/incidents`](docs/incidents).
 
+## Companies covered
+
+[`data/companies.yaml`](data/companies.yaml) lists 50 companies, each with the hiring system (ATS) behind its careers
+page. The crawler copies the list into the MongoDB collection `companies` when it starts, so MongoDB must be running.
+The counts decide which board adapters to build first. Last checked on 2026-12-19.
+
+| Hiring system    | Companies |
+| ---------------- | --------- |
+| Greenhouse       | 11        |
+| Workday          | 8         |
+| Built in-house   | 5         |
+| Ashby            | 3         |
+| Lever            | 3         |
+| SmartRecruiters  | 3         |
+| TurboHire        | 3         |
+| Unknown          | 3         |
+| Kula             | 2         |
+| Darwinbox        | 1         |
+| Eightfold        | 1         |
+| iCIMS            | 1         |
+| Keka             | 1         |
+| myNextHire       | 1         |
+| Oracle           | 1         |
+| Radancy          | 1         |
+| Recruiterbox     | 1         |
+| Zoho Recruit     | 1         |
+
 ## Running locally
 
 ### Requirements
@@ -125,6 +152,7 @@ docker compose -f infra/docker-compose.yml exec kafka kafka-console-consumer --b
 
 ```
 build-logic/              convention plugins shared by all modules
+data/companies.yaml       companies to poll and the hiring system each one uses
 gradle/libs.versions.toml one place for every dependency version
 <module>/                 one Gradle module per service
 infra/                    local stack: docker-compose.yml and stack.ps1
