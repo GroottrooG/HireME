@@ -63,6 +63,15 @@ The counts decide which board adapters to build first. Last checked on 2026-12-1
 | Recruiterbox     | 1         |
 | Zoho Recruit     | 1         |
 
+### Reading job boards
+
+Each hiring system has one `AtsAdapter` in the crawler. Greenhouse and Lever work today; supporting another system
+means adding one class and its address in `application.yaml`. Tests use saved responses and never call the real sites.
+To try the real ones, run `main` in `AdapterManualCheck` from your IDE.
+
+Set `CRAWLER_CONTACT_EMAIL` in your environment so that job boards can contact you about the crawler. It is sent in
+the `User-Agent` header, so use an address you are happy to share, and never commit it.
+
 ## Running locally
 
 ### Requirements
