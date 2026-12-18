@@ -17,4 +17,5 @@ include 'common-schemas',
         'matcher',
         'notifier',
         'api',
-        'hiring-index'
+        'hiring-index',
+        'test-support'

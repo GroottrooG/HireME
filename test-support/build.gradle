@@ -1,0 +1,19 @@
+plugins {
+    id 'hireme.java-library'
+}
+
+description = 'Real Kafka, MongoDB, Elasticsearch and Redis containers for integration tests.'
+
+dependencies {
+    api libs.spring.boot.starter.test
+    api libs.spring.boot.testcontainers
+    api libs.testcontainers.kafka
+    api libs.testcontainers.mongodb
+    api libs.testcontainers.elasticsearch
+
+    testImplementation libs.spring.boot.starter.kafka
+    testImplementation libs.spring.kafka.test
+    testImplementation libs.spring.boot.starter.data.mongodb
+    testImplementation libs.spring.boot.starter.elasticsearch
+    testImplementation libs.spring.boot.starter.data.redis
+}

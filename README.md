@@ -1,5 +1,7 @@
 # HireMe
 
+[![CI](https://github.com/GroottrooG/HireME/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/GroottrooG/HireME/actions/workflows/ci.yml)
+
 **Job alerts within minutes of a company posting a role, matched to your resume.**
 
 Job boards and aggregators show new roles hours or days late, and their alerts match keywords, not experience.
@@ -30,6 +32,7 @@ api: sign-up, subscriptions, resume upload and the web app
 | `notifier`       | Delivers alerts, exactly once                                              |
 | `api`            | Public API for sign-up, subscriptions and the web app                      |
 | `hiring-index`   | Computes hiring trends by company and role over daily and weekly windows   |
+| `test-support`   | Real Kafka, MongoDB, Elasticsearch and Redis containers for tests         |
 
 Design decisions are recorded in [`docs/adr`](docs/adr), and incidents in [`docs/incidents`](docs/incidents).
 
@@ -68,6 +71,12 @@ deletes it.
 ./gradlew :crawler:bootRun     # start one service (also differ, matcher, notifier, api, hiring-index)
 ./gradlew spotlessApply        # fix formatting
 ```
+
+`build` also runs the integration tests, which start their own throwaway containers with Testcontainers. Docker must
+be running, but the local stack does not need to be. To give a Spring Boot test a real dependency, import what it
+needs, for example `@Import(KafkaTestContainer.class)`. Image versions there should match the local stack.
+
+GitHub Actions runs the same `./gradlew build` on every pull request and every push to `main`.
 
 ### 3. Register the event schemas
 

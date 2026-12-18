@@ -10,4 +10,5 @@ def lib = { String alias -> libs.findLibrary(alias).get() }
 dependencies {
     implementation lib('spring-boot-starter')
     testImplementation lib('spring-boot-starter-test')
+    testImplementation project(':test-support')
 }
