@@ -5,6 +5,8 @@ resilience4j = "2.3.0"
 spotless = "8.1.0"
 palantir-java-format = "2.81.0"
 wiremock = "3.13.3"
+# Built for Kafka 4.4, the version that Spring Boot brings
+confluent = "8.4.1"
 
 [libraries]
 # Bill of materials: pins Spring, Spring Kafka, Testcontainers, Lombok, JUnit and more
@@ -29,6 +31,7 @@ testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb" 
 testcontainers-elasticsearch = { module = "org.testcontainers:testcontainers-elasticsearch" }
 
 avro = { module = "org.apache.avro:avro", version.ref = "avro" }
+kafka-avro-serializer = { module = "io.confluent:kafka-avro-serializer", version.ref = "confluent" }
 resilience4j-spring-boot = { module = "io.github.resilience4j:resilience4j-spring-boot3", version.ref = "resilience4j" }
 
 # Used by the convention plugins in build-logic

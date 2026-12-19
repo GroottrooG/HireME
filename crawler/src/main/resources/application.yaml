@@ -3,6 +3,30 @@ spring:
     name: crawler
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      # An event counts as sent once every in-sync broker has it.
+      acks: all
+      # Job descriptions are repetitive text: an 8 MB board shrinks to under 1 MB.
+      compression-type: zstd
+      properties:
+        schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+        # The registerSchemas task registers them, so a service can never change a schema by accident.
+        auto.register.schemas: false
+        # The generated classes carry Java-only notes that the registered schemas do not have.
+        avro.remove.java.properties: true
+        # When the producer retries, Kafka still stores the event only once.
+        enable.idempotence: true
+        linger.ms: 5
+        # 20 MB, checked before compression. The topic's own limit (docker-compose.yml) applies after it.
+        max.request.size: 20971520
+        # Boards are polled one after another, so one that cannot be published must not hold up the rest for long.
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        max.block.ms: 10000
 
 crawler:
   http:

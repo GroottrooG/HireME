@@ -30,6 +30,7 @@ class BoardPoller {
 
     private final MongoTemplate mongo;
     private final Map<AtsType, AtsAdapter> adapters;
+    private final BoardPolledPublisher publisher;
 
     @Scheduled(fixedDelay = 30, timeUnit = TimeUnit.SECONDS)
     void pollDueBoards() {
@@ -39,7 +40,7 @@ class BoardPoller {
             try {
                 poll(board);
             } catch (RuntimeException e) {
-                // Adapters should not throw, but a bug in one must not stop the other boards.
+                // The event was not published, or an adapter has a bug. Neither may stop the other boards.
                 log.error("Polling {} ({}) broke", board.id(), board.adapter(), e);
                 recordPoll(board, BoardHealth.FAILING);
             }
@@ -66,6 +67,8 @@ class BoardPoller {
                     result.httpStatus(),
                     result.jobs().size(),
                     millis);
+            // Publish first: if it fails, the board must not be recorded as OK.
+            publisher.publish(board, result, Instant.now());
             recordPoll(board, BoardHealth.OK);
         } else {
             log.warn(

@@ -69,6 +69,8 @@ services:
           kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists \
             --topic "$$topic" --partitions 3 --replication-factor 1
         done
+        # A big board is 8 MB, or almost 1 MB compressed, which is the default limit. Also updates an existing topic.
+        kafka-configs --bootstrap-server kafka:29092 --alter --topic board.polled --add-config max.message.bytes=5242880
         kafka-topics --bootstrap-server kafka:29092 --list
     restart: "no"
 
