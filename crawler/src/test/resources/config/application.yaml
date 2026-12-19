@@ -1,0 +1,4 @@
+# Added on top of the main application.yaml in every test. With the scheduler on, tests would call real job boards.
+crawler:
+  scheduling:
+    enabled: false

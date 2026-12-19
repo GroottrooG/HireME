@@ -72,6 +72,14 @@ To try the real ones, run `main` in `AdapterManualCheck` from your IDE.
 Set `CRAWLER_CONTACT_EMAIL` in your environment so that job boards can contact you about the crawler. It is sent in
 the `User-Agent` header, so use an address you are happy to share, and never commit it.
 
+### Polling schedule
+
+At start-up the crawler also creates one document per company in the MongoDB collection `boards`. Every 30 seconds it
+polls the boards whose `nextPollAt` has passed, then sets `nextPollAt` to 10 minutes later. The schedule is in MongoDB,
+so it survives a restart. A board whose hiring system has no adapter yet is stored but not polled.
+
+**Known limitation:** run only one crawler. Two would poll every board twice, because nothing reserves a board.
+
 ## Running locally
 
 ### Requirements
