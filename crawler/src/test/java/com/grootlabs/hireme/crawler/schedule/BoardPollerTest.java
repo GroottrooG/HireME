@@ -1,6 +1,12 @@
 package com.grootlabs.hireme.crawler.schedule;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.grootlabs.hireme.crawler.ats.AtsAdapter;
 import com.grootlabs.hireme.crawler.ats.Board;
@@ -25,6 +31,7 @@ import org.springframework.data.mongodb.core.query.Query;
 class BoardPollerTest {
 
     private final FakeAdapter adapter = new FakeAdapter();
+    private final BoardPolledPublisher publisher = mock(BoardPolledPublisher.class);
 
     @Autowired
     private MongoTemplate mongo;
@@ -34,7 +41,7 @@ class BoardPollerTest {
     @BeforeEach
     void startWithoutBoards() {
         mongo.remove(new Query(), ScheduledBoard.class);
-        poller = new BoardPoller(mongo, Map.of(AtsType.LEVER, adapter));
+        poller = new BoardPoller(mongo, Map.of(AtsType.LEVER, adapter), publisher);
     }
 
     @Test
@@ -86,6 +93,38 @@ class BoardPollerTest {
         assertThat(adapter.polled).containsExactlyInAnyOrder("ok-1", "throws", "ok-2");
         assertPolled("ok-1", BoardHealth.OK);
         assertPolled("throws", BoardHealth.FAILING);
+        assertPolled("ok-2", BoardHealth.OK);
+    }
+
+    @Test
+    void publishesASuccessfulPoll() {
+        save("ok", AtsType.LEVER, Instant.now().minusSeconds(1));
+
+        poller.pollDueBoards();
+
+        verify(publisher).publish(argThat(board -> board.id().equals("ok")), argThat(FetchResult::succeeded), any());
+    }
+
+    @Test
+    void doesNotPublishAFailedPoll() {
+        save("failed", AtsType.LEVER, Instant.now().minusSeconds(1));
+
+        poller.pollDueBoards();
+
+        verify(publisher, never()).publish(any(), any(), any());
+    }
+
+    @Test
+    void aBoardWhoseEventWasNotPublishedIsFailing() {
+        save("ok-1", AtsType.LEVER, Instant.now().minusSeconds(2));
+        save("ok-2", AtsType.LEVER, Instant.now().minusSeconds(1));
+        doThrow(new PublishException("Kafka is down", null))
+                .when(publisher)
+                .publish(argThat(board -> board != null && board.id().equals("ok-1")), any(), any());
+
+        poller.pollDueBoards();
+
+        assertPolled("ok-1", BoardHealth.FAILING);
         assertPolled("ok-2", BoardHealth.OK);
     }
 

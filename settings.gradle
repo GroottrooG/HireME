@@ -6,6 +6,11 @@ dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         mavenCentral()
+        // Only for the Avro serializer, which is not on Maven Central.
+        maven {
+            url = 'https://packages.confluent.io/maven/'
+            content { includeGroup 'io.confluent' }
+        }
     }
 }
 

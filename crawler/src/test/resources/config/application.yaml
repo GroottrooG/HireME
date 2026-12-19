@@ -2,3 +2,11 @@
 crawler:
   scheduling:
     enabled: false
+
+# An in-memory schema registry, so that tests need no extra container. It starts empty, so tests register schemas.
+spring:
+  kafka:
+    producer:
+      properties:
+        schema.registry.url: mock://crawler
+        auto.register.schemas: true

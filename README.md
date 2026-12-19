@@ -80,6 +80,18 @@ so it survives a restart. A board whose hiring system has no adapter yet is stor
 
 **Known limitation:** run only one crawler. Two would poll every board twice, because nothing reserves a board.
 
+### Poll events
+
+Each successful poll is published to the Kafka topic `board.polled` as a `BoardPolled` event with every job on the
+board. The key is the board id, so all events of one board are on one partition and are read in order. So the crawler
+needs Kafka and Schema Registry, with the [schemas registered](#3-register-the-event-schemas).
+
+- **A failed poll is not published.** It has no jobs, which a consumer could mistake for a company that closed them all.
+- **If an event cannot be published,** the error is logged and the board is marked `FAILING`. The next poll, 10 minutes
+  later, has the full list of jobs again.
+- **Events can be large:** the biggest board is 8 MB, or almost 1 MB compressed. The producer compresses events and
+  allows 20 MB before compression, and the topic allows 5 MB after it.
+
 ## Running locally
 
 ### Requirements
