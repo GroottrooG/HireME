@@ -29,7 +29,7 @@ api: sign-up, subscriptions, resume upload and the web app
 | `crawler`        | Polls company job boards on a schedule and publishes what it found         |
 | `differ`         | Compares each poll with the last one and emits new and closed jobs         |
 | `matcher`        | Matches new jobs against user subscriptions and resumes                    |
-| `notifier`       | Delivers alerts, exactly once                                              |
+| `notifier`       | Runs the Telegram bot where users sign up, and will deliver alerts         |
 | `api`            | Public API for sign-up, subscriptions and the web app                      |
 | `hiring-index`   | Computes hiring trends by company and role over daily and weekly windows   |
 | `test-support`   | Real Kafka, MongoDB, Elasticsearch and Redis containers for tests         |
@@ -91,6 +91,89 @@ needs Kafka and Schema Registry, with the [schemas registered](#3-register-the-e
   later, has the full list of jobs again.
 - **Events can be large:** the biggest board is 8 MB, or almost 1 MB compressed. The producer compresses events and
   allows 20 MB before compression, and the topic allows 5 MB after it.
+
+## The Telegram bot
+
+The `notifier` runs a Telegram bot where users sign up and choose which jobs they want. It does not send job alerts
+yet: it answers commands and stores what users choose in MongoDB.
+
+| Command                         | What it does                                                         |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `/start`                        | Signs up, or turns alerts back on. Filters are kept                  |
+| `/keywords java, spring boot`   | Words to look for in the job title                                   |
+| `/locations bangalore, remote`  | Where the user wants to work                                         |
+| `/companies`                    | Lists the companies; `/companies groww, cred` chooses some           |
+| `/settings`                     | Shows the current filters                                            |
+| `/stop`                         | Turns alerts off, and keeps the filters                              |
+
+Values are split on commas, trimmed and lower-cased. Repeats and empty values are dropped. A filter takes at most 20
+values of at most 40 characters, and `any` on its own removes the filter. Anything else gets the help message.
+
+Users are stored in the MongoDB collection `users`, and their filters in `subscriptions`. Both use the chat id as
+`_id`. Companies are stored by domain, such as `groww.in`, and are read from `companies`, which the crawler fills. So
+the crawler must have run once before `/companies` can list anything.
+
+### The bot token
+
+The token from [BotFather](https://t.me/BotFather) controls the bot, so it is a secret. It is read from the
+environment variable `TELEGRAM_BOT_TOKEN` and is never in the repository, not even as a default.
+
+```powershell
+$env:TELEGRAM_BOT_TOKEN = "123456789:AA..."     # PowerShell, for this window only
+.\gradlew.bat :notifier:bootRun
+```
+
+In IntelliJ, put it in the run configuration: **Run → Edit Configurations → NotifierApplication → Environment
+variables**. If you set it for your Windows user with `setx`, restart IntelliJ, which only reads the environment when
+it starts. Never save a run configuration that holds the token as a project file.
+
+**If the variable is missing, the notifier refuses to start**, with this message:
+
+```
+notifier.telegram.bot-token is not a bot token. Is TELEGRAM_BOT_TOKEN set where the application runs?
+```
+
+This is on purpose. Spring does not fail when `${TELEGRAM_BOT_TOKEN}` has no value: it keeps that text as it is, and
+the bot would only fail later at its first call. So `TelegramProperties` checks that the token looks like
+`<digits>:<letters, digits, _ or ->` and stops the start-up if it does not. The same check catches a token pasted with
+a space or a line break. Then, at start-up, the notifier calls Telegram's `getMe`, so a token that looks right but is
+wrong also stops the start, and a good one is logged as `Connected to Telegram as @<bot username>`. The token itself
+never appears in logs or error messages.
+
+### How the bot gets messages: long polling
+
+The notifier has no web server, and Telegram does not call it. Instead, one thread named `telegram-poller` asks
+Telegram for new messages with `getUpdates` in a loop:
+
+1. It sends `getUpdates` with an `offset` and a `timeout` of 30 seconds.
+2. Telegram holds the request open until a message arrives, or until 30 seconds pass with nothing new. Then it
+   answers, with the messages or an empty list. This is **long polling**: one open request at a time, not a request
+   every second.
+3. The notifier answers each message with `sendMessage`, then sets `offset` to the last update id plus one.
+4. Asking from the new `offset` tells Telegram it can forget the earlier messages. Then the loop starts again.
+
+So a quiet log is normal. The bot logs nothing while it waits, and only sign-ups, `/start` and `/stop` are logged.
+Message text is never logged, because it is the user's.
+
+- **A restart loses nothing.** The `offset` is only kept in memory, but Telegram keeps messages that were not
+  confirmed for up to 24 hours. Messages sent while the notifier was down are answered when it starts again.
+- **If Telegram or the network is down,** the poller logs one warning, waits 5 seconds and tries again.
+- **One message that fails** (for example, because MongoDB is down) is logged and skipped. The others are still
+  answered.
+- **Run only one notifier per token.** Telegram allows one `getUpdates` caller at a time and refuses the second with
+  `409 Conflict`. Webhooks, where Telegram calls us instead, can come later, when the notifier runs on a server with
+  an HTTPS address.
+
+Tests never call the real Telegram. `src/test/resources/config/application.yaml` sets a fake token and turns polling
+off (`notifier.polling.enabled: false`), and `TelegramClientTest` uses WireMock in place of Telegram.
+
+### Trying it by hand
+
+1. Start the local stack, then the notifier with `TELEGRAM_BOT_TOKEN` set. Wait for `Connected to Telegram as @...`.
+2. In Telegram, open that bot and send `/start`, then `/keywords java, spring boot`, `/companies`, `/settings`,
+   `/stop` and `/start` again. Each command gets a reply that shows the filters.
+3. Check MongoDB:
+   `docker compose -f infra/docker-compose.yml exec mongodb mongosh hireme --quiet --eval "db.subscriptions.find()"`
 
 ## Running locally
 

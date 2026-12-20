@@ -1,0 +1,8 @@
+# Added on top of the main application.yaml in every test.
+notifier:
+  telegram:
+    # A fake token, so that tests need no real bot.
+    bot-token: "123456:test-token"
+  polling:
+    # With polling on, tests would call the real Telegram.
+    enabled: false

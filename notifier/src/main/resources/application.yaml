@@ -1,3 +1,17 @@
 spring:
   application:
     name: notifier
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+
+notifier:
+  telegram:
+    base-url: https://api.telegram.org
+    # From BotFather. Set TELEGRAM_BOT_TOKEN in your environment; never write the token here, not even as a default.
+    # If it is not set, Spring keeps the text "${TELEGRAM_BOT_TOKEN}", and TelegramProperties refuses it at start-up.
+    bot-token: ${TELEGRAM_BOT_TOKEN}
+    request-timeout: 10s
+    # How long Telegram holds a getUpdates call open while there is nothing new (long polling).
+    poll-timeout: 30s
+  polling:
+    enabled: true
