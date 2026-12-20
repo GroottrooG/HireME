@@ -6,4 +6,10 @@ description = 'Compares each poll with the last one and emits new and closed job
 
 dependencies {
     implementation project(':common-schemas')
+    implementation libs.spring.boot.starter.data.mongodb
+    implementation libs.spring.boot.starter.kafka
+    implementation(libs.kafka.avro.serializer) {
+        // Use the Kafka client that Spring Boot was tested with, not Confluent's own build of it.
+        exclude group: 'org.apache.kafka', module: 'kafka-clients'
+    }
 }

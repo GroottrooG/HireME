@@ -1,3 +1,40 @@
 spring:
   application:
     name: differ
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+    listener:
+      # Saves our place in the topic after each event that was processed without an error.
+      ack-mode: record
+    consumer:
+      group-id: differ
+      # A new group starts with the oldest event, not only with what arrives from now on.
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      # Boards are big. A small batch is done well before Kafka thinks that this consumer is stuck (5 minutes).
+      max-poll-records: 10
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Hands an unreadable event to the error handler. Without it, the consumer would fail on that event for ever.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        # Gives us BoardPolled objects, not generic records.
+        specific.avro.reader: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      compression-type: zstd
+      properties:
+        # The registerSchemas task registers them, so a service can never change a schema by accident.
+        auto.register.schemas: false
+        avro.remove.java.properties: true
+        enable.idempotence: true
+        linger.ms: 5
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        max.block.ms: 10000
