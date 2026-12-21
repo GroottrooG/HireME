@@ -1,4 +1,13 @@
 # Added on top of the main application.yaml in every test.
+spring:
+  kafka:
+    properties:
+      # An in-memory schema registry, so that tests need no extra container.
+      schema.registry.url: mock://notifier
+    listener:
+      # Only the alert flow test listens, and it turns this on. The others then need no Kafka, and can never take an
+      # event and send it to the real Telegram.
+      auto-startup: false
 notifier:
   telegram:
     # A fake token, so that tests need no real bot.

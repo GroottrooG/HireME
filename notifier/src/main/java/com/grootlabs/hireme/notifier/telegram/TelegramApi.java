@@ -2,6 +2,7 @@ package com.grootlabs.hireme.notifier.telegram;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 
 /**
  * The parts of the Telegram Bot API's JSON that we use. Telegram names fields in snake_case, and adds new fields over
@@ -39,4 +40,18 @@ public final class TelegramApi {
 
     /** The body of {@code sendMessage}. */
     public record SendMessage(@JsonProperty("chat_id") long chatId, String text) {}
+
+    /** The body of {@code sendMessage} for a text with formatting, and with buttons under it. */
+    public record SendFormattedMessage(
+            @JsonProperty("chat_id") long chatId,
+            String text,
+            @JsonProperty("parse_mode") String parseMode,
+            @JsonProperty("reply_markup") InlineKeyboard replyMarkup) {}
+
+    /** Buttons under a message, as a list of rows. */
+    public record InlineKeyboard(
+            @JsonProperty("inline_keyboard") List<List<LinkButton>> rows) {}
+
+    /** A button that opens an address. */
+    public record LinkButton(String text, String url) {}
 }

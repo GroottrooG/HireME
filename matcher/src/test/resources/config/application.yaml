@@ -1,0 +1,15 @@
+# Added on top of the main application.yaml in every test.
+spring:
+  kafka:
+    properties:
+      # An in-memory schema registry, so that tests need no extra container.
+      schema.registry.url: mock://matcher
+    listener:
+      # Only the flow test listens, and it turns this on. The others then need no Kafka.
+      auto-startup: false
+    consumer:
+      # A test may send its event before the consumer is ready.
+      auto-offset-reset: earliest
+    producer:
+      properties:
+        auto.register.schemas: true

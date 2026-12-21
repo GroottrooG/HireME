@@ -2,11 +2,17 @@ plugins {
     id 'hireme.spring-boot-service'
 }
 
-description = 'Delivers job alerts to users, exactly once.'
+description = 'Runs the Telegram bot and sends job alerts to users.'
 
 dependencies {
     implementation project(':common-schemas')
     implementation libs.spring.boot.starter.data.mongodb
     implementation libs.spring.boot.starter.jackson
+    implementation libs.spring.boot.starter.kafka
+    implementation libs.spring.boot.starter.micrometer.metrics
+    implementation(libs.kafka.avro.serializer) {
+        // Use the Kafka client that Spring Boot was tested with, not Confluent's own build of it.
+        exclude group: 'org.apache.kafka', module: 'kafka-clients'
+    }
     testImplementation libs.wiremock.standalone
 }

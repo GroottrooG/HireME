@@ -27,5 +27,6 @@ tasks.register('registerSchemas', RegisterSchemas) {
         'jobs.new-value'    : 'JobEvent.avsc',
         'jobs.updated-value': 'JobEvent.avsc',
         'jobs.closed-value' : 'JobEvent.avsc',
+        'matches-value'     : 'JobMatched.avsc',
     ]
 }

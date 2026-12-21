@@ -3,6 +3,23 @@ spring:
     name: notifier
   mongodb:
     uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+    listener:
+      ack-mode: record
+    consumer:
+      group-id: notifier
+      # Unlike the matcher: every event here is an alert that somebody is waiting for, so a new group skips none.
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Hands an unreadable event to the error handler. Without it, the consumer would fail on that event for ever.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        specific.avro.reader: true
 
 notifier:
   telegram:

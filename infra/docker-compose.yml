@@ -65,7 +65,7 @@ services:
     command:
       - |
         set -e
-        for topic in board.polled jobs.new jobs.updated jobs.closed; do
+        for topic in board.polled jobs.new jobs.updated jobs.closed matches; do
           kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists \
             --topic "$$topic" --partitions 3 --replication-factor 1
         done

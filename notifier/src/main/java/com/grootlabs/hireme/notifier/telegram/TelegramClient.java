@@ -92,6 +92,17 @@ public class TelegramClient {
     }
 
     /**
+     * Sends one message in Telegram's HTML, with a button under it that opens a link. It is not split like a plain
+     * text: a cut inside a tag would break it.
+     */
+    public void sendWithButton(long chatId, String html, String buttonText, String url) {
+        // One row with one button.
+        var keyboard = new TelegramApi.InlineKeyboard(List.of(List.of(new TelegramApi.LinkButton(buttonText, url))));
+        var message = new TelegramApi.SendFormattedMessage(chatId, html, "HTML", keyboard);
+        call("sendMessage", message, messageResponse, requestTimeout);
+    }
+
+    /**
      * Sends one Bot API call and returns its result.
      *
      * @throws TelegramException if Telegram cannot be reached, does not answer in time, or refuses the call

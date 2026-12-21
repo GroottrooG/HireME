@@ -1,3 +1,41 @@
 spring:
   application:
     name: matcher
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
+    listener:
+      ack-mode: record
+    consumer:
+      group-id: matcher
+      # A brand-new group starts with what arrives from now on. jobs.new already holds thousands of old jobs, and
+      # nobody wants an alert for those. After the first start, the group continues from its saved place.
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Hands an unreadable event to the error handler. Without it, the consumer would fail on that event for ever.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: io.confluent.kafka.serializers.KafkaAvroDeserializer
+        specific.avro.reader: true
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      acks: all
+      compression-type: zstd
+      properties:
+        # The registerSchemas task registers them, so a service can never change a schema by accident.
+        auto.register.schemas: false
+        avro.remove.java.properties: true
+        enable.idempotence: true
+        linger.ms: 5
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        max.block.ms: 10000
+
+matcher:
+  # How long a changed filter can take to have an effect.
+  subscriptions-refresh: 30s

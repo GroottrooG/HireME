@@ -95,6 +95,24 @@ class TelegramClientTest {
     }
 
     @Test
+    void sendWithButtonPostsHtmlAndOneLinkButton() {
+        TELEGRAM.stubFor(post(path("sendMessage")).willReturn(okJson("""
+                        {"ok": true, "result": {"message_id": 5, "date": 1766300000, "chat": {"id": 555, "type": "private"}}}
+                        """)));
+
+        client.sendWithButton(555, "<b>Groww</b>", "Apply", "https://example.com/jobs/1");
+
+        TELEGRAM.verify(postRequestedFor(urlEqualTo(path("sendMessage"))).withRequestBody(equalToJson("""
+                        {
+                          "chat_id": 555,
+                          "text": "<b>Groww</b>",
+                          "parse_mode": "HTML",
+                          "reply_markup": {"inline_keyboard": [[{"text": "Apply", "url": "https://example.com/jobs/1"}]]}
+                        }
+                        """)));
+    }
+
+    @Test
     void aTextTooLongForOneMessageIsSentInParts() {
         // Like /companies with 233 companies: Telegram refused it whole with "message is too long".
         TELEGRAM.stubFor(post(path("sendMessage")).willReturn(okJson("""
