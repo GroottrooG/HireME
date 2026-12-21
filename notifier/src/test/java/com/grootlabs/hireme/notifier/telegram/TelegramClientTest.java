@@ -95,6 +95,25 @@ class TelegramClientTest {
     }
 
     @Test
+    void aTextTooLongForOneMessageIsSentInParts() {
+        // Like /companies with 233 companies: Telegram refused it whole with "message is too long".
+        TELEGRAM.stubFor(post(path("sendMessage")).willReturn(okJson("""
+                        {"ok": true, "result": {"message_id": 5, "date": 1766300000, "chat": {"id": 555, "type": "private"}}}
+                        """)));
+        String line = "x".repeat(99) + "\n"; // 100 characters
+        String text = line.repeat(50); // 5,000 characters: more than 4,096
+
+        client.sendMessage(555, text);
+
+        var sent = TELEGRAM.findAll(postRequestedFor(urlEqualTo(path("sendMessage"))));
+        assertThat(sent).hasSize(2);
+        // 40 whole lines fit in 4,096 characters, so the first part ends after line 40.
+        TELEGRAM.verify(postRequestedFor(urlEqualTo(path("sendMessage")))
+                .withRequestBody(equalToJson("{\"chat_id\": 555, \"text\": \""
+                        + line.repeat(40).strip().replace("\n", "\\n") + "\"}")));
+    }
+
+    @Test
     void aRefusalSaysWhyInTelegramsWords() {
         TELEGRAM.stubFor(post(path("sendMessage"))
                 .willReturn(aResponse()

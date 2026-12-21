@@ -107,6 +107,9 @@ yet: it answers commands and stores what users choose in MongoDB.
 | `/settings`                     | Shows the current filters                                            |
 | `/stop`                         | Turns alerts off, and keeps the filters                              |
 
+Telegram allows at most 4,096 characters in one message, so a longer reply, such as the full `/companies` list, is
+sent as several messages, cut between lines.
+
 Values are split on commas, trimmed and lower-cased. Repeats and empty values are dropped. A filter takes at most 20
 values of at most 40 characters, and `any` on its own removes the filter. Anything else gets the help message.
 

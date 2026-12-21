@@ -80,10 +80,15 @@ public class TelegramClient {
         return call("getUpdates", parameters, updatesResponse, pollTimeout.plus(requestTimeout));
     }
 
-    /** Sends a plain text message to a chat. */
+    /**
+     * Sends a plain text message to a chat. A text longer than Telegram allows (4096 characters) is sent as several
+     * messages, cut between lines. If one part fails, the rest are not sent: they would make no sense alone.
+     */
     public void sendMessage(long chatId, String text) {
-        // Telegram answers with the message it sent. We do not need it, but call() still checks that ok is true.
-        call("sendMessage", new TelegramApi.SendMessage(chatId, text), messageResponse, requestTimeout);
+        for (String part : MessageSplitter.split(text, MessageSplitter.MAX_LENGTH)) {
+            // Telegram answers with the message it sent. We do not need it, but call() still checks that ok is true.
+            call("sendMessage", new TelegramApi.SendMessage(chatId, part), messageResponse, requestTimeout);
+        }
     }
 
     /**
