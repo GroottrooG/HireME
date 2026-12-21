@@ -18,6 +18,7 @@ public enum AtsType {
     ZOHO_RECRUIT,
     RECRUITERBOX,
     RADANCY,
+    RECRUITEE,
 
     /** The company built its own job board. */
     IN_HOUSE,
