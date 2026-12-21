@@ -215,7 +215,9 @@ deletes it.
 be running, but the local stack does not need to be. To give a Spring Boot test a real dependency, import what it
 needs, for example `@Import(KafkaTestContainer.class)`. Image versions there should match the local stack.
 
-GitHub Actions runs the same `./gradlew build` on every pull request and every push to `main`.
+GitHub Actions runs the same `./gradlew build` on every push to any branch, so a branch is checked before it has a
+pull request, and the pull request shows that run. A newer push to the same branch cancels the older run, except on
+`main`. To run it again by hand, use **Run workflow** on the CI page under Actions.
 
 ### 3. Register the event schemas
 

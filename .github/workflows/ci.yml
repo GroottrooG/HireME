@@ -1,17 +1,19 @@
 name: CI
 
+# Every push to any branch, so a branch is checked before a pull request exists. No pull_request trigger: with it, each
+# push to a branch with an open pull request would build twice. The pull request still shows this run, because the
+# result belongs to the commit. workflow_dispatch adds a "Run workflow" button, to run it again by hand.
 on:
   push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to the same pull request cancels the run it replaces. Runs on main always finish.
+# A new push to the same branch cancels the run it replaces. Runs on main always finish.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:

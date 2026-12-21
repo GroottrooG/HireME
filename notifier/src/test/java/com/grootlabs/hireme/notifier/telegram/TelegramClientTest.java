@@ -29,7 +29,15 @@ class TelegramClientTest {
     @RegisterExtension
     static final WireMockExtension TELEGRAM = WireMockExtension.newInstance().build();
 
-    private final TelegramClient client = clientFor(TELEGRAM.baseUrl());
+    // Generous for normal calls: the first request on a cold CI runner can take longer than a second. A 300 ms limit
+    // here once failed getMeReadsTheBotsName on CI. Tests about timeouts make their own client with a short limit.
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration POLL_TIMEOUT = Duration.ofSeconds(1);
+
+    /** For the tests about timeouts. A reply that is late by whole seconds is clearly late, even on a slow machine. */
+    private static final Duration SHORT_TIMEOUT = Duration.ofSeconds(1);
+
+    private final TelegramClient client = clientFor(TELEGRAM.baseUrl(), REQUEST_TIMEOUT, POLL_TIMEOUT);
 
     @Test
     void getMeReadsTheBotsName() {
@@ -64,11 +72,13 @@ class TelegramClientTest {
 
     @Test
     void getUpdatesWaitsLongerThanANormalCall() {
-        // Telegram holds the call open while nothing is new. Here that is 0.5 s, longer than a normal call may take.
+        // Telegram holds the call open while nothing is new. Here 1.5 s: longer than a normal call may take (1 s), but
+        // well inside what getUpdates waits (the 2 s poll plus 1 s).
         TELEGRAM.stubFor(post(path("getUpdates"))
-                .willReturn(okJson("{\"ok\": true, \"result\": []}").withFixedDelay(500)));
+                .willReturn(okJson("{\"ok\": true, \"result\": []}").withFixedDelay(1_500)));
+        var patient = clientFor(TELEGRAM.baseUrl(), SHORT_TIMEOUT, Duration.ofSeconds(2));
 
-        assertThat(client.getUpdates(0)).isEmpty();
+        assertThat(patient.getUpdates(0)).isEmpty();
     }
 
     @Test
@@ -110,9 +120,12 @@ class TelegramClientTest {
 
     @Test
     void noAnswerInTimeIsAFailure() {
-        TELEGRAM.stubFor(post(path("getMe")).willReturn(okJson("{\"ok\": true}").withFixedDelay(2_000)));
+        TELEGRAM.stubFor(post(path("getMe")).willReturn(okJson("{\"ok\": true}").withFixedDelay(3_000)));
+        var impatient = clientFor(TELEGRAM.baseUrl(), SHORT_TIMEOUT, POLL_TIMEOUT);
 
-        assertThatThrownBy(client::getMe).isInstanceOf(TelegramException.class).hasMessageContaining("getMe");
+        assertThatThrownBy(impatient::getMe)
+                .isInstanceOf(TelegramException.class)
+                .hasMessageContaining("getMe");
     }
 
     @Test
@@ -143,7 +156,11 @@ class TelegramClientTest {
     }
 
     private static TelegramClient clientFor(String baseUrl) {
-        var properties = new TelegramProperties(baseUrl, TOKEN, Duration.ofMillis(300), Duration.ofSeconds(1));
+        return clientFor(baseUrl, SHORT_TIMEOUT, POLL_TIMEOUT);
+    }
+
+    private static TelegramClient clientFor(String baseUrl, Duration requestTimeout, Duration pollTimeout) {
+        var properties = new TelegramProperties(baseUrl, TOKEN, requestTimeout, pollTimeout);
         return new TelegramClient(properties, JsonMapper.builder().build());
     }
 
