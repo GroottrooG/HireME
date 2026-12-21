@@ -38,28 +38,29 @@ Design decisions are recorded in [`docs/adr`](docs/adr), and incidents in [`docs
 
 ## Companies covered
 
-[`data/companies.yaml`](data/companies.yaml) lists 50 companies, each with the hiring system (ATS) behind its careers
+[`data/companies.yaml`](data/companies.yaml) lists 233 companies, each with the hiring system (ATS) behind its careers
 page. The crawler copies the list into the MongoDB collection `companies` when it starts, so MongoDB must be running.
-The counts decide which board adapters to build first. Last checked on 2026-12-19.
+The counts decide which board adapters to build first. Last checked on 2026-12-21.
 
 | Hiring system    | Companies |
 | ---------------- | --------- |
-| Greenhouse       | 11        |
-| Workday          | 8         |
-| Built in-house   | 5         |
-| Ashby            | 3         |
-| Lever            | 3         |
-| SmartRecruiters  | 3         |
+| Greenhouse       | 63        |
+| Unknown          | 46        |
+| Workday          | 32        |
+| Lever            | 25        |
+| Ashby            | 20        |
+| Kula             | 13        |
+| Built in-house   | 10        |
+| SmartRecruiters  | 6         |
+| Oracle           | 3         |
 | TurboHire        | 3         |
-| Unknown          | 3         |
-| Kula             | 2         |
-| Darwinbox        | 1         |
-| Eightfold        | 1         |
+| Darwinbox        | 2         |
+| Eightfold        | 2         |
+| Radancy          | 2         |
 | iCIMS            | 1         |
 | Keka             | 1         |
 | myNextHire       | 1         |
-| Oracle           | 1         |
-| Radancy          | 1         |
+| Recruitee        | 1         |
 | Recruiterbox     | 1         |
 | Zoho Recruit     | 1         |
 

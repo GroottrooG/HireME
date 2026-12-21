@@ -35,7 +35,8 @@ class CompanyLoaderTest {
     @Test
     void loadingTheFileAgainChangesNothing() throws Exception {
         List<Document> afterStartUp = mongo.findAll(Document.class, "companies");
-        assertThat(afterStartUp).hasSize(50);
+        // CompanyFileTest checks the exact number; here it is enough that the file was loaded.
+        assertThat(afterStartUp).isNotEmpty();
 
         loader.run(null);
 

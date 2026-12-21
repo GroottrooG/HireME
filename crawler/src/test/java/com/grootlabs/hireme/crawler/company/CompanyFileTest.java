@@ -23,10 +23,11 @@ class CompanyFileTest {
             """;
 
     @Test
-    void checkedInListHasFiftyCompaniesWithABoardForEachKnownSystem() throws IOException {
+    void checkedInListHasEveryCompanyWithABoardForEachKnownSystem() throws IOException {
         List<Company> companies = new CompanyFile().read(new ClassPathResource("companies.yaml"));
 
-        assertThat(companies).hasSize(50);
+        // The exact number, so that a bad merge cannot drop companies unnoticed. Update it with the file.
+        assertThat(companies).hasSize(233);
         assertThat(companies)
                 .filteredOn(company -> company.atsType() != AtsType.UNKNOWN)
                 .allSatisfy(company -> assertThat(company.boardSlug() != null || company.boardUrl() != null)

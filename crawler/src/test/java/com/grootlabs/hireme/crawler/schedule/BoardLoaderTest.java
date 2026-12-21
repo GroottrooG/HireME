@@ -28,6 +28,11 @@ class BoardLoaderTest {
     @Autowired
     private MongoTemplate mongo;
 
+    /** One board per company that CompanyLoader stored at start-up. */
+    private int companyCount() {
+        return (int) mongo.count(new Query(), "companies");
+    }
+
     @BeforeEach
     void startWithoutBoards() {
         mongo.remove(new Query(), ScheduledBoard.class);
@@ -37,7 +42,7 @@ class BoardLoaderTest {
     void createsOneBoardPerCompany() {
         loader.run(null);
 
-        assertThat(mongo.findAll(ScheduledBoard.class)).hasSize(50);
+        assertThat(mongo.findAll(ScheduledBoard.class)).hasSize(companyCount());
         ScheduledBoard groww = mongo.findOne(GROWW, ScheduledBoard.class);
         assertThat(groww).isNotNull();
         assertThat(groww.companyId()).isEqualTo("groww.in");
@@ -72,7 +77,7 @@ class BoardLoaderTest {
 
         loader.run(null);
 
-        assertThat(mongo.findAll(ScheduledBoard.class)).hasSize(50);
+        assertThat(mongo.findAll(ScheduledBoard.class)).hasSize(companyCount());
         ScheduledBoard groww = mongo.findOne(GROWW, ScheduledBoard.class);
         assertThat(groww.nextPollAt()).isEqualTo(nextPollAt);
         assertThat(groww.health()).isEqualTo(BoardHealth.FAILING);
