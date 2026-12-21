@@ -6,4 +6,7 @@ description = 'Delivers job alerts to users, exactly once.'
 
 dependencies {
     implementation project(':common-schemas')
+    implementation libs.spring.boot.starter.data.mongodb
+    implementation libs.spring.boot.starter.jackson
+    testImplementation libs.wiremock.standalone
 }
