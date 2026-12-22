@@ -7,4 +7,6 @@ dependencies {
     implementation libs.spring.boot.gradle.plugin
     implementation libs.spotless.gradle.plugin
     implementation libs.avro.compiler
+    // Container images, applied in hireme.spring-boot-service. A convention plugin gets its version from here.
+    implementation libs.jib.gradle.plugin
 }

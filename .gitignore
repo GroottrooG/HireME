@@ -36,5 +36,10 @@ out/
 ### VS Code ###
 .vscode/
 
+### Secrets ###
+# The production settings, on the VM only. infra/.env.example is the committed template.
+.env
+!.env.example
+
 ### Private notes ###
 docs/interview/

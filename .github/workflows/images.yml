@@ -1,0 +1,51 @@
+name: Images
+
+# Builds the four service images, for arm64 and amd64, and pushes them to GitHub Container Registry (ghcr.io).
+#
+# Only after CI passed on main: an image is what runs in production, so it must come from a commit whose tests
+# passed. Branches get no images: nothing deploys them, and they would fill the registry.
+# workflow_dispatch adds a "Run workflow" button, to publish main again by hand.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# The token can read the code and write packages, nothing else.
+permissions:
+  contents: read
+  packages: write
+
+# Two merges close together: the newer one must not be overtaken by the older, so they wait in line.
+concurrency:
+  group: images
+  cancel-in-progress: false
+
+jobs:
+  images:
+    # A finished CI run is "completed" whether it passed or failed.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The commit CI tested. For a workflow_run, github.sha is the newest commit on main, which may be a later one.
+      IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.IMAGE_TAG }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # Jib builds without Docker and pushes each image tagged with the commit and 'latest'.
+      # No tests here: CI ran them for this commit.
+      - name: Build and push images
+        run: ./gradlew :crawler:jib :differ:jib :matcher:jib :notifier:jib
+        env:
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
