@@ -1,0 +1,178 @@
+# Production stack for HireME, on one VM (KAN-21). How to set up the VM and deploy: docs/deploy.md.
+# On the VM, in the folder that holds this file and .env:
+#
+#   docker compose -f docker-compose.prod.yml pull           # fetch the newest images
+#   docker compose -f docker-compose.prod.yml up -d --wait   # start, or update, everything
+#
+# What differs from the local stack (docker-compose.yml), and why:
+#   - No ports open to the outside. The only outside contact is the bot calling Telegram, which goes out, so nothing
+#     needs to come in. Docker's published ports go around ufw, so a published port would really be public.
+#     Schema Registry is published on the VM's 127.0.0.1 only, for registerSchemas through an SSH tunnel.
+#   - restart: unless-stopped, so services come back after a crash and after a reboot (Docker starts at boot).
+#   - A memory limit on everything. The services' heap is 75% of their limit (-XX:MaxRAMPercentage in the image).
+#   - Secrets come from .env next to this file (from .env.example), which is never committed.
+#   - Kafka has one listener: every client is a container on this network.
+#   - Logs are capped, or Docker keeps them for ever and fills the disk.
+#   - No Elasticsearch, Redis or Kafka UI: no service uses them yet.
+
+name: hireme
+
+# Shared by every service: at most 3 files of 10 MB each.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared by the four HireME services.
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 512m
+  logging: *logging
+  depends_on:
+    kafka:
+      condition: service_healthy
+    kafka-init:
+      condition: service_completed_successfully
+    schema-registry:
+      condition: service_healthy
+    mongodb:
+      condition: service_healthy
+
+# What every HireME service needs to find the others. Container names, not secrets.
+x-connections: &connections
+  MONGODB_URI: mongodb://mongodb:27017/hireme
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  SCHEMA_REGISTRY_URL: http://schema-registry:8081
+
+services:
+  kafka:
+    image: confluentinc/cp-kafka:7.8.0
+    hostname: kafka
+    restart: unless-stopped
+    environment:
+      # KRaft: this single node is both the broker and the only controller.
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Fixed: the data in the volume belongs to this cluster id, and a new id would not start on it.
+      CLUSTER_ID: KZ5u8sJqjxBGgurr6FNbnw
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://kafka:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # One broker, so every topic can only have one replica.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created by kafka-init, so a typo in a topic name fails instead of creating a new topic.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    mem_limit: 1g
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  # Runs at `up`, creates the topics if they are missing, then exits. Safe to repeat.
+  kafka-init:
+    image: confluentinc/cp-kafka:7.8.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for topic in board.polled jobs.new jobs.updated jobs.closed matches; do
+          kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$topic" --partitions 3 --replication-factor 1
+        done
+        # A big board is almost 1 MB compressed, which is the default limit.
+        kafka-configs --bootstrap-server kafka:9092 --alter --topic board.polled --add-config max.message.bytes=5242880
+    restart: "no"
+    logging: *logging
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.8.0
+    hostname: schema-registry
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    # The VM's loopback only: reachable through `ssh -L`, never from the internet. Used to register schemas.
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:9092
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms256m -Xmx256m
+    mem_limit: 512m
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8081/subjects > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    # No password: acceptable only because nothing outside this network can reach it (no published port).
+    # WiredTiger's cache would take half the VM's memory; this keeps it inside mem_limit.
+    command: ["--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - mongo-data:/data/db
+    mem_limit: 1g
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # IMAGE_TAG in .env picks the version: 'latest', or a commit SHA to go back to an older one.
+  crawler:
+    <<: *service
+    image: ghcr.io/groottroog/hireme-crawler:${IMAGE_TAG:-latest}
+    environment:
+      <<: *connections
+      # Sent to job boards in the User-Agent.
+      CRAWLER_CONTACT_EMAIL: ${CRAWLER_CONTACT_EMAIL:-}
+
+  differ:
+    <<: *service
+    image: ghcr.io/groottroog/hireme-differ:${IMAGE_TAG:-latest}
+    environment:
+      <<: *connections
+
+  matcher:
+    <<: *service
+    image: ghcr.io/groottroog/hireme-matcher:${IMAGE_TAG:-latest}
+    environment:
+      <<: *connections
+
+  # Only ONE notifier may run per bot token: Telegram answers 409 Conflict to a second. Stop the one on your laptop.
+  notifier:
+    <<: *service
+    image: ghcr.io/groottroog/hireme-notifier:${IMAGE_TAG:-latest}
+    environment:
+      <<: *connections
+      # Compose refuses to start without it, instead of starting a bot that cannot log in.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+
+volumes:
+  kafka-data:
+  mongo-data:

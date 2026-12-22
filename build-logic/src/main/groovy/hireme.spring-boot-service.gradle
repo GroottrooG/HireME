@@ -2,6 +2,7 @@
 plugins {
     id 'hireme.java-conventions'
     id 'org.springframework.boot'
+    id 'com.google.cloud.tools.jib'
 }
 
 def libs = extensions.getByType(VersionCatalogsExtension).named('libs')
@@ -11,4 +12,48 @@ dependencies {
     implementation lib('spring-boot-starter')
     testImplementation lib('spring-boot-starter-test')
     testImplementation project(':test-support')
+}
+
+// The container image, built without Docker or a Dockerfile:
+//   ./gradlew :differ:jibDockerBuild    into the local Docker, for this machine's platform only
+//   ./gradlew :differ:jib               to ghcr.io, for both platforms (CI does this: .github/workflows/images.yml)
+jib {
+    from {
+        // A JRE is enough to run the jar, and is a smaller image with fewer tools for an attacker than a JDK.
+        image = 'eclipse-temurin:21-jre'
+        // arm64 for the Oracle Ampere VM, amd64 for laptops and CI. The base image is published for both.
+        platforms {
+            platform {
+                architecture = 'arm64'
+                os = 'linux'
+            }
+            platform {
+                architecture = 'amd64'
+                os = 'linux'
+            }
+        }
+    }
+    to {
+        // GHCR wants the owner in lower case. The image is also tagged 'latest', the default tag.
+        image = "ghcr.io/groottroog/hireme-${project.name}"
+        // The commit, so every image can be traced to its code and an old one can be deployed again.
+        tags = [System.getenv('IMAGE_TAG') ?: 'local'] as Set
+        // Set by the workflow from github.actor and its GITHUB_TOKEN. Locally they are missing, and nothing is
+        // pushed; Gradle refuses a null value, so the block is skipped instead.
+        if (System.getenv('GHCR_TOKEN')) {
+            auth {
+                username = System.getenv('GHCR_USERNAME')
+                password = System.getenv('GHCR_TOKEN')
+            }
+        }
+    }
+    container {
+        // The heap follows the container's mem_limit in docker-compose.prod.yml. The other 25% is for the JVM's
+        // own memory: thread stacks, metaspace, the code cache, and buffers that Kafka and MongoDB clients use.
+        jvmFlags = ['-XX:MaxRAMPercentage=75']
+        // Not root: someone who breaks into the service cannot change the image's files.
+        user = '1000:1000'
+        // Links the image to the repository on GitHub, so the package shows the repo and inherits its access.
+        labels = ['org.opencontainers.image.source': 'https://github.com/GroottrooG/HireME']
+    }
 }
