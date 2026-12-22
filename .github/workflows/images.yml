@@ -44,8 +44,10 @@ jobs:
 
       # Jib builds without Docker and pushes each image tagged with the commit and 'latest'.
       # No tests here: CI ran them for this commit.
+      # --no-parallel: one image at a time. Pushed together, the four uploads of the same base layers made ghcr.io
+      # answer 500 to one and 403 to another (first run, 22 Dec 2026). Each push is still parallel inside Jib.
       - name: Build and push images
-        run: ./gradlew :crawler:jib :differ:jib :matcher:jib :notifier:jib
+        run: ./gradlew --no-parallel :crawler:jib :differ:jib :matcher:jib :notifier:jib
         env:
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
