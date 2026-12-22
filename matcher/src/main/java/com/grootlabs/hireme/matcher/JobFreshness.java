@@ -8,7 +8,8 @@ import java.time.Instant;
  * Tells jobs worth an alert from old ones. "New" on jobs.new only means new to us:
  *
  * <ul>
- *   <li>the first poll of a board reports every job on it, also those posted months ago;
+ *   <li>the first poll of a board reports the jobs posted in the hour before it (KAN-57), and their post date comes
+ *       from the board, whose clock can be wrong;
  *   <li>a job that closed and came back is reported again, with its old firstSeenAt.
  * </ul>
  */

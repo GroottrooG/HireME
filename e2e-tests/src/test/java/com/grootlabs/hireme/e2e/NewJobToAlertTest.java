@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import com.grootlabs.hireme.crawler.CrawlerApplication;
 import com.grootlabs.hireme.differ.DifferApplication;
 import com.grootlabs.hireme.matcher.MatcherApplication;
@@ -76,19 +77,35 @@ class NewJobToAlertTest {
     }
 
     @Test
-    void aNewJobOnABoardReachesTheUsersItFitsOnTelegram() {
+    void aJobAddedAfterTheFirstPollReachesTheUsersItFitsOnTelegram() {
         Instant now = Instant.now();
+        // Already on the board at its first poll. It fits the user and is two days old, so before KAN-57 it was
+        // announced, although it was not new.
+        String onTheBoard = """
+                {"id": 4, "title": "Java Lead", "absolute_url": "https://example.com/jobs/4",
+                 "location": {"name": "Bangalore"}, "first_published": "%s"}
+                """.formatted(now.minus(Duration.ofDays(2)));
         INTERNET.stubFor(get(urlPathEqualTo("/greenhouse/groww/jobs"))
+                .inScenario("board")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willReturn(okJson("""
+                        {"jobs": [%s]}
+                        """.formatted(onTheBoard)))
+                .willSetStateTo("jobs added"));
+        INTERNET.stubFor(get(urlPathEqualTo("/greenhouse/groww/jobs"))
+                .inScenario("board")
+                .whenScenarioStateIs("jobs added")
                 .willReturn(okJson("""
                         {"jobs": [
+                          %1$s,
                           {"id": 1, "title": "Java Developer", "absolute_url": "https://example.com/jobs/1",
-                           "location": {"name": "Bangalore"}, "first_published": "%1$s"},
+                           "location": {"name": "Bangalore"}, "first_published": "%2$s"},
                           {"id": 2, "title": "JavaScript Developer", "absolute_url": "https://example.com/jobs/2",
-                           "location": {"name": "Bangalore"}, "first_published": "%1$s"},
+                           "location": {"name": "Bangalore"}, "first_published": "%2$s"},
                           {"id": 3, "title": "Java Architect", "absolute_url": "https://example.com/jobs/3",
-                           "location": {"name": "Bangalore"}, "first_published": "%2$s"}
+                           "location": {"name": "Bangalore"}, "first_published": "%3$s"}
                         ]}
-                        """.formatted(now, now.minus(Duration.ofDays(60))))));
+                        """.formatted(onTheBoard, now, now.minus(Duration.ofDays(60))))));
         INTERNET.stubFor(post(SEND_MESSAGE).willReturn(okJson("""
                         {"ok": true, "result": {"message_id": 5, "chat": {"id": 555}}}
                         """)));
@@ -102,13 +119,14 @@ class NewJobToAlertTest {
                         .append("companies", List.of())
                         .append("active", true),
                 "subscriptions");
-        // The crawler makes this board itself, but only after its first poll. It then waits 30 s for the next one.
+        // The crawler makes this board itself, but only after its first poll. It looks for due boards every 30 s,
+        // and with a 1 s interval this board is due each time: the first poll at once, the second 30 s later.
         mongo.insert(
                 new Document("_id", "groww.in")
                         .append("companyId", "groww.in")
                         .append("adapter", "GREENHOUSE")
                         .append("slug", "groww")
-                        .append("pollIntervalSec", 600)
+                        .append("pollIntervalSec", 1)
                         .append("nextPollAt", Date.from(now))
                         .append("health", "OK"),
                 "boards");
@@ -116,14 +134,14 @@ class NewJobToAlertTest {
         start(DifferApplication.class, "differ");
         start(CrawlerApplication.class, "crawler");
 
-        await().atMost(Duration.ofSeconds(60))
+        await().atMost(Duration.ofSeconds(90))
                 .untilAsserted(() -> assertThat(alerts(mongo)).isNotEmpty());
         // All three jobs were announced together. Wait until no more alerts come, not only until the first.
         await().during(Duration.ofSeconds(3))
                 .atMost(Duration.ofSeconds(10))
                 .until(() -> alerts(mongo).size() == 1);
 
-        // Not the JavaScript job, and not the one from two months ago.
+        // Not the Java Lead from the first poll, not the JavaScript job, and not the one from two months ago.
         INTERNET.verify(1, postRequestedFor(urlEqualTo(SEND_MESSAGE)));
         INTERNET.verify(postRequestedFor(urlEqualTo(SEND_MESSAGE))
                 .withRequestBody(matchingJsonPath("$.text", containing("Java Developer")))

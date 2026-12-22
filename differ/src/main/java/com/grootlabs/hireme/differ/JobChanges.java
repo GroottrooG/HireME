@@ -2,6 +2,7 @@ package com.grootlabs.hireme.differ;
 
 import com.grootlabs.hireme.schemas.BoardPolled;
 import com.grootlabs.hireme.schemas.RawJob;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -52,6 +53,17 @@ record JobChanges(List<Job> opened, List<Job> closed) {
         }
 
         return new JobChanges(opened, closed);
+    }
+
+    /**
+     * The same changes, but only the opened jobs that the company says it posted at or after {@code cutoff}. A job
+     * without a post date is left out, because nothing says it is recent.
+     */
+    JobChanges postedSince(Instant cutoff) {
+        List<Job> recent = opened.stream()
+                .filter(job -> job.postedAt() != null && !job.postedAt().isBefore(cutoff))
+                .toList();
+        return new JobChanges(recent, closed);
     }
 
     boolean isEmpty() {
