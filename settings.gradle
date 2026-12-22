@@ -23,4 +23,5 @@ include 'common-schemas',
         'notifier',
         'api',
         'hiring-index',
-        'test-support'
+        'test-support',
+        'e2e-tests'

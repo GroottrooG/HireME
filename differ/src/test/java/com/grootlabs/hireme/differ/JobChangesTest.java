@@ -4,8 +4,12 @@ import static com.grootlabs.hireme.differ.Polls.MONDAY;
 import static com.grootlabs.hireme.differ.Polls.TUESDAY;
 import static com.grootlabs.hireme.differ.Polls.openJob;
 import static com.grootlabs.hireme.differ.Polls.poll;
+import static com.grootlabs.hireme.differ.Polls.postedJob;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.grootlabs.hireme.schemas.RawJob;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -64,5 +68,21 @@ class JobChangesTest {
         JobChanges changes = JobChanges.between(List.of(), poll("acme", MONDAY, "1", "1"));
 
         assertThat(changes.opened()).containsExactly(openJob("acme", "1", MONDAY));
+    }
+
+    @Test
+    void postedSinceKeepsOnlyJobsPostedAtOrAfterTheCutoff() {
+        Instant cutoff = MONDAY.minus(Duration.ofHours(1));
+        RawJob before = postedJob("before", cutoff.minusSeconds(1));
+        RawJob atCutoff = postedJob("at", cutoff);
+        RawJob after = postedJob("after", MONDAY);
+        RawJob undated = postedJob("undated", null);
+        JobChanges changes =
+                JobChanges.between(List.of(), poll("acme", MONDAY, List.of(before, atCutoff, after, undated)));
+
+        JobChanges recent = changes.postedSince(cutoff);
+
+        assertThat(recent.opened()).containsExactly(openJob("acme", atCutoff, MONDAY), openJob("acme", after, MONDAY));
+        assertThat(recent.closed()).isEmpty();
     }
 }

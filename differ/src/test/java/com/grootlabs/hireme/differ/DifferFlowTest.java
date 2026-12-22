@@ -51,8 +51,9 @@ class DifferFlowTest {
 
     @Test
     void oneJobAddedAndOneRemovedGiveOneNewAndOneClosedEvent() {
+        // The first poll: jobs that were already on the board, so no events.
         send(poll("flow", MONDAY, "1", "2"));
-        // The same poll again, as after a crash. It must add nothing.
+        // The same poll again, as after a crash. It must add nothing, and announce nothing.
         send(poll("flow", MONDAY, "1", "2"));
         send(poll("flow", TUESDAY, "2", "3"));
 
@@ -61,7 +62,7 @@ class DifferFlowTest {
         Job added = openJob("flow", "3", TUESDAY);
         await().atMost(LIMIT).untilAsserted(() -> {
             assertThat(store.findByBoard("flow")).containsExactlyInAnyOrder(removed, stayed, added);
-            assertThat(externalIds(received.opened)).containsExactlyInAnyOrder("1", "2", "3");
+            assertThat(externalIds(received.opened)).containsExactly("3");
             assertThat(externalIds(received.closed)).containsExactly("1");
         });
     }

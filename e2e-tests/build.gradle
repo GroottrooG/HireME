@@ -1,0 +1,16 @@
+plugins {
+    id 'hireme.java-conventions'
+}
+
+description = 'Runs the real services together, from a job board to a Telegram alert.'
+
+dependencies {
+    testImplementation project(':crawler')
+    testImplementation project(':differ')
+    testImplementation project(':matcher')
+    testImplementation project(':notifier')
+    testImplementation project(':test-support')
+    testImplementation libs.spring.boot.starter.data.mongodb
+    testImplementation libs.spring.boot.starter.kafka
+    testImplementation libs.wiremock.standalone
+}

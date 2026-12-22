@@ -12,7 +12,6 @@ long each alert takes to arrive is measured and published.
 
 ## Architecture
 
-> Placeholder: a diagram and walkthrough will land with the first end-to-end flow (Phase 1).
 
 Services talk through Kafka events with Avro schemas:
 
@@ -28,11 +27,12 @@ api: sign-up, subscriptions, resume upload and the web app
 | `common-schemas` | Event schemas shared by every service                                      |
 | `crawler`        | Polls company job boards on a schedule and publishes what it found         |
 | `differ`         | Compares each poll with the last one and emits new and closed jobs         |
-| `matcher`        | Matches new jobs against user subscriptions and resumes                    |
-| `notifier`       | Runs the Telegram bot where users sign up, and will deliver alerts         |
+| `matcher`        | Matches new jobs against user subscriptions; resumes come later            |
+| `notifier`       | Runs the Telegram bot where users sign up, and sends the alerts            |
 | `api`            | Public API for sign-up, subscriptions and the web app                      |
 | `hiring-index`   | Computes hiring trends by company and role over daily and weekly windows   |
 | `test-support`   | Real Kafka, MongoDB, Elasticsearch and Redis containers for tests         |
+| `e2e-tests`      | Runs the four services together, from a job board to a Telegram alert      |
 
 Design decisions are recorded in [`docs/adr`](docs/adr), and incidents in [`docs/incidents`](docs/incidents).
 
@@ -95,8 +95,8 @@ needs Kafka and Schema Registry, with the [schemas registered](#3-register-the-e
 
 ## The Telegram bot
 
-The `notifier` runs a Telegram bot where users sign up and choose which jobs they want. It does not send job alerts
-yet: it answers commands and stores what users choose in MongoDB.
+The `notifier` runs a Telegram bot where users sign up and choose which jobs they want. It stores what they choose in
+MongoDB, and sends them an alert for each new job that fits.
 
 | Command                         | What it does                                                         |
 | ------------------------------- | -------------------------------------------------------------------- |
@@ -179,6 +179,51 @@ off (`notifier.polling.enabled: false`), and `TelegramClientTest` uses WireMock 
 3. Check MongoDB:
    `docker compose -f infra/docker-compose.yml exec mongodb mongosh hireme --quiet --eval "db.subscriptions.find()"`
 
+To get alerts, also [register the schemas](#3-register-the-event-schemas), then start the matcher, the differ and last
+the crawler. The matcher's very first start reads only jobs that arrive from then on, so it must run before the differ.
+
+## Matching and alerts
+
+The `matcher` reads each new job from `jobs.new` and compares it with every active subscription. For each user it fits,
+it publishes a `JobMatched` event to the topic `matches`. The `notifier` reads those and sends the alert:
+
+> **Groww**<br>
+> Java Developer<br>
+> Bangalore<br>
+> Posted 5 min ago<br>
+> `[ Apply ]`
+
+**A job fits when all three filters fit.** Within one filter, one value is enough, and an empty filter fits everything.
+
+- **Keywords** are looked for in the title, and **locations** in the job's locations, as whole words and ignoring case.
+  So `java` fits "Senior Java Developer" but not "JavaScript Developer", and `c++` and `.net` work too. A job with no
+  location does not fit a location filter.
+- **Companies** are compared by domain.
+
+**Old jobs are skipped.** "New" on `jobs.new` only means new to us: the first poll of a board reports every job on it,
+and a job that closed and came back is reported again. So a job gets no alert if we first saw it more than 24 hours
+ago, or if its company posted it more than 7 days ago.
+
+**The matcher keeps subscriptions in memory** and reads them again every 30 seconds
+(`matcher.subscriptions-refresh`), so a changed filter or `/stop` can take that long to have an effect.
+
+### Time to alert
+
+Each alert is stored in the MongoDB collection `alerts` with `sentAt` and `latencyMs`: the time from when we first saw
+the job until Telegram accepted the alert. The time before that, until the next poll of the board, is not in it. The
+timer `alert.latency` keeps the last hour, and the notifier logs its p50 and p95 once an hour if there were alerts.
+
+### Known limitations
+
+- **A board's first poll alerts for every job on it from the last 7 days** (KAN-57). A first start with an empty
+  database polls every board for the first time, so set a narrow filter before starting the crawler.
+- **An alert can be sent twice** if the notifier crashes after sending it and before storing it. Otherwise a repeated
+  event is recognised by user and job, and skipped.
+- **An alert that fails 5 times, a second apart, is logged and dropped,** for example when a user blocked the bot. The
+  others on the same partition wait during those tries.
+- **No synonyms:** `bangalore` does not find a job in "Bengaluru".
+- **Lever gives the date a posting was created,** not published, so a job drafted more than 7 days earlier is skipped.
+
 ## Running locally
 
 ### Requirements
@@ -203,9 +248,9 @@ Kafka, Schema Registry, MongoDB, Elasticsearch, Redis and a Kafka UI, all define
 
 `up` returns once every health check passes (about 25 seconds after the first image download) and fails
 after 2 minutes if one does not. On start-up a one-off `kafka-init` container creates the topics
-`board.polled`, `jobs.new`, `jobs.updated` and `jobs.closed` (3 partitions each). Automatic topic creation is
-off, so a misspelled topic name fails loudly. Data lives in named volumes and survives `down`; only `reset`
-deletes it.
+`board.polled`, `jobs.new`, `jobs.updated`, `jobs.closed` and `matches` (3 partitions each). Automatic topic creation
+is off, so a misspelled topic name fails loudly. Run `up` again after pulling a change that adds a topic. Data lives in
+named volumes and survives `down`; only `reset` deletes it.
 
 ### 2. Build and run the services
 
@@ -273,6 +318,7 @@ build-logic/              convention plugins shared by all modules
 data/companies.yaml       companies to poll and the hiring system each one uses
 gradle/libs.versions.toml one place for every dependency version
 <module>/                 one Gradle module per service
+e2e-tests/                the services together, against a fake job board and a fake Telegram
 infra/                    local stack: docker-compose.yml and stack.ps1
 Makefile                  up, down, reset and logs for the local stack
 docs/adr/                 architecture decision records

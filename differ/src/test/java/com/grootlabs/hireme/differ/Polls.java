@@ -4,6 +4,7 @@ import com.grootlabs.hireme.schemas.BoardPolled;
 import com.grootlabs.hireme.schemas.RawJob;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 
 /** Makes polls for tests. Board "acme" belongs to company "acme-company". */
 final class Polls {
@@ -18,19 +19,41 @@ final class Polls {
     }
 
     static BoardPolled poll(String boardId, Instant polledAt, int httpStatus, String... externalIds) {
+        return poll(
+                boardId,
+                polledAt,
+                httpStatus,
+                Arrays.stream(externalIds).map(Polls::rawJob).toList());
+    }
+
+    /** A poll of jobs made with {@link #postedJob}. */
+    static BoardPolled poll(String boardId, Instant polledAt, List<RawJob> jobs) {
+        return poll(boardId, polledAt, 200, jobs);
+    }
+
+    private static BoardPolled poll(String boardId, Instant polledAt, int httpStatus, List<RawJob> jobs) {
         return BoardPolled.newBuilder()
                 .setBoardId(boardId)
                 .setCompanyId(boardId + "-company")
                 .setAdapter("lever")
                 .setPolledAt(polledAt)
                 .setHttpStatus(httpStatus)
-                .setJobs(Arrays.stream(externalIds).map(Polls::rawJob).toList())
+                .setJobs(jobs)
                 .build();
     }
 
     /** The open job that a poll of this board finds. */
     static Job openJob(String boardId, String externalId, Instant firstSeenAt) {
-        return Job.open(poll(boardId, firstSeenAt), rawJob(externalId), firstSeenAt);
+        return openJob(boardId, rawJob(externalId), firstSeenAt);
+    }
+
+    static Job openJob(String boardId, RawJob raw, Instant firstSeenAt) {
+        return Job.open(poll(boardId, firstSeenAt), raw, firstSeenAt);
+    }
+
+    /** A job that says when the company posted it. Jobs made by external id alone have no post date. */
+    static RawJob postedJob(String externalId, Instant postedAt) {
+        return RawJob.newBuilder(rawJob(externalId)).setPostedAt(postedAt).build();
     }
 
     private static RawJob rawJob(String externalId) {
