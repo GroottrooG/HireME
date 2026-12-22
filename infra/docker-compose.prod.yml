@@ -129,7 +129,10 @@ services:
   mongodb:
     image: mongo:7.0
     restart: unless-stopped
-    # No password: acceptable only because nothing outside this network can reach it (no published port).
+    # No password: acceptable only because nothing outside the VM can reach it. Published on the VM's loopback
+    # only, for Compass or mongosh on your laptop through `ssh -N hireme-tunnels` (docs/deploy.md, "Looking inside").
+    ports:
+      - "127.0.0.1:27017:27017"
     # WiredTiger's cache would take half the VM's memory; this keeps it inside mem_limit.
     command: ["--wiredTigerCacheSizeGB", "0.5"]
     volumes:
@@ -172,6 +175,25 @@ services:
       <<: *connections
       # Compose refuses to start without it, instead of starting a bot that cannot log in.
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?Set TELEGRAM_BOT_TOKEN in .env}
+
+  # Live logs of every container in a browser: http://localhost:9999 through `ssh -N hireme-tunnels`.
+  # It only reads what Docker already keeps (the logging limits above); it stores nothing itself.
+  dozzle:
+    image: amir20/dozzle:v11.6.5
+    restart: unless-stopped
+    # Loopback only. Dozzle has no login here, and the Docker socket below is powerful: never publish it wider.
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # The Docker API, to list containers and read their logs. ":ro" does not limit the API, so Dozzle's own
+      # setting matters: actions (start, stop, restart) and shell access stay off, which is its default.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_ENABLE_ACTIONS: "false"
+      DOZZLE_ENABLE_SHELL: "false"
+    mem_limit: 128m
+    logging: *logging
 
 volumes:
   kafka-data:

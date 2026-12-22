@@ -38,7 +38,8 @@ Never write a secret, an IP address or a private key into this file: the reposit
 ```
 
 Nothing listens on the internet except SSH. Kafka, MongoDB and Schema Registry have no passwords, which is safe
-only because of that.
+only because of that. MongoDB, Schema Registry and Dozzle (live logs) are published on the VM's 127.0.0.1 only,
+for SSH tunnels from your laptop (see "Looking inside").
 
 ## 1. Create the VM
 
@@ -176,6 +177,14 @@ Automatic security updates were already on in GCP's Ubuntu image.
    cd ~/hireme && cp .env.example .env && chmod 600 .env && nano .env    # fill in TELEGRAM_BOT_TOKEN
    chmod +x mongo-backup.sh
    ```
+   Check that the token is really in `.env` without printing it (a typo in the file name, such as `nano .en`,
+   quietly saves it somewhere else, readable by every user):
+   ```bash
+   v=$(grep '^TELEGRAM_BOT_TOKEN=' ~/hireme/.env | cut -d= -f2-); echo "${#v} characters"; ls -la ~/hireme
+   ```
+   Compose checks the whole file before any command, so with an empty token even `up kafka` fails. To start the
+   other services first, put a placeholder in the shell: `TELEGRAM_BOT_TOKEN=not-used-yet docker compose ...`.
+   The shell's value wins over `.env`; leave the notifier out of that command.
 3. **Stop the notifier on your laptop** (IntelliJ). One bot token allows one notifier; a second gets 409 Conflict.
 4. **Start:**
    ```bash
@@ -190,6 +199,11 @@ Automatic security updates were already on in GCP's Ubuntu image.
    ./gradlew :common-schemas:registerSchemas -PschemaRegistryUrl=http://localhost:18081
    ```
 6. Send `/start` to the bot.
+
+First deploy done on the GCP VM on 22-23 December 2026: the images pulled without a login (public packages, with
+amd64 and arm64 builds), 5 topics, 5 schemas with FULL compatibility, all 7 services up. On the new database,
+every board's first poll was stored as a baseline: 10,540 jobs on 84 boards, 0 alerts (KAN-57). The bot answered
+`/start`.
 
 ## 4. Deploy a new version
 
@@ -228,7 +242,10 @@ cron line, before the script path.
   "Google Cloud Storage". A week of archives is a few MB, which costs almost nothing. On GCP the VM can use its
   own service account instead of a key file, if the VM's access scopes allow Storage read/write.
 
-Check it: `tail ~/backups/hireme/backup.log` shows one `backup OK` line per night.
+Check it: `crontab -l` shows the line, and `tail ~/backups/hireme/backup.log` shows one `backup OK` line per
+night. Adding the line from a script instead of `crontab -e`: a new VM has no crontab yet, so
+`crontab -l | grep -v ...` fails; with `set -e` that installs an EMPTY crontab. Use
+`{ crontab -l 2>/dev/null | grep -v mongo-backup.sh || true; echo "<line>"; } | crontab -`.
 
 ## 6. Restore
 
@@ -256,6 +273,55 @@ docker compose -f docker-compose.prod.yml stop crawler differ matcher notifier
 docker compose -f docker-compose.prod.yml exec -T mongodb mongorestore --archive --gzip --drop < "$f"
 docker compose -f docker-compose.prod.yml start crawler differ matcher notifier
 ```
+
+## Looking inside: logs and MongoDB
+
+Nothing below is open to the internet: everything goes through SSH. On your laptop, `~/.ssh/config` gets two
+entries (put the VM's IP in `HostName`, and your user and key):
+
+```text
+Host hireme-vm                      # ssh hireme-vm
+    HostName <vm-ip>
+    User <user>
+    IdentityFile ~/.ssh/hireme_vm
+    IdentitiesOnly yes
+    ServerAliveInterval 60
+
+Host hireme-tunnels                 # ssh -N hireme-tunnels   (leave it running)
+    HostName <vm-ip>
+    User <user>
+    IdentityFile ~/.ssh/hireme_vm
+    IdentitiesOnly yes
+    ServerAliveInterval 60
+    ExitOnForwardFailure yes
+    LocalForward 9999 127.0.0.1:8080      # Dozzle
+    LocalForward 27018 127.0.0.1:27017    # MongoDB (27018: your local stack uses 27017)
+    LocalForward 18081 127.0.0.1:8081     # Schema Registry
+```
+
+On the VM, an alias in `~/.bashrc` saves typing the compose file every time:
+
+```bash
+alias hm='docker compose -f ~/hireme/docker-compose.prod.yml'
+```
+
+**Live logs in a browser (Dozzle):** run `ssh -N hireme-tunnels`, open <http://localhost:9999>. Every container,
+live, searchable, several side by side. It reads what Docker keeps (3 x 10 MB per service) and stores nothing.
+It has no login, which is why it is on the VM's loopback only; its actions and shell are turned off.
+
+**Logs in the terminal:**
+
+| You want | On the VM |
+| --- | --- |
+| Is everything up? | `hm ps` |
+| Follow one or more services | `hm logs -f notifier` or `hm logs -f differ matcher` |
+| The last hour | `hm logs --since 1h crawler` |
+| Errors only | `hm logs --since 24h \| grep -E " (ERROR\|WARN) "` |
+
+**MongoDB:**
+- In a terminal: `ssh hireme-vm`, then `hm exec mongodb mongosh hireme`.
+- From Compass or IntelliJ: run `ssh -N hireme-tunnels`, connect to `mongodb://localhost:27018/hireme`.
+- It is the production database, without a password. Reading is safe; think twice before writing or deleting.
 
 ## 7. Checking that it works (the acceptance criteria)
 
