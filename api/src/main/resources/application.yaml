@@ -1,3 +1,8 @@
 spring:
   application:
     name: api
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/hireme}
+
+server:
+  port: ${API_PORT:8080}
