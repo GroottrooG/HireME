@@ -79,7 +79,9 @@ At start-up the crawler also creates one document per company in the MongoDB col
 polls the boards whose `nextPollAt` has passed, then sets `nextPollAt` to 10 minutes later. The schedule is in MongoDB,
 so it survives a restart. A board whose hiring system has no adapter yet is stored but not polled.
 
-**Known limitation:** run only one crawler. Two would poll every board twice, because nothing reserves a board.
+**Several crawlers can run at once.** Each claims one board at a time with a 60-second lease, stored on the board in
+MongoDB. If a crawler pauses past its lease and another takes over, its late result carries a lower fencing token, and
+the differ ignores it. See [ADR 5](docs/adr/0005-leases-with-fencing-tokens-in-mongodb.md).
 
 ### Poll events
 

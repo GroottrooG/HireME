@@ -38,3 +38,9 @@ crawler:
     url: https://boards-api.greenhouse.io/v1/boards
   lever:
     url: https://api.lever.co/v0/postings
+  lease:
+    # Who holds a board. New at every start, so a crawler that restarts never mistakes an old lease for its own.
+    owner: ${HOSTNAME:crawler}-${random.uuid}
+    # Longer than one board can take: 10 s to download it, and up to 40 s to publish it. If a crawler dies, its board
+    # waits this long before another crawler takes it.
+    duration: 60s

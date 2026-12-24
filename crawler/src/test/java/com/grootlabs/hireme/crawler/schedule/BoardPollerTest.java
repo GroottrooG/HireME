@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 @SpringBootTest
 @Import(MongoTestContainer.class)
@@ -41,7 +44,7 @@ class BoardPollerTest {
     @BeforeEach
     void startWithoutBoards() {
         mongo.remove(new Query(), ScheduledBoard.class);
-        poller = new BoardPoller(mongo, Map.of(AtsType.LEVER, adapter), publisher);
+        poller = poller("a", adapter);
     }
 
     @Test
@@ -128,8 +131,50 @@ class BoardPollerTest {
         assertPolled("ok-2", BoardHealth.OK);
     }
 
+    @Test
+    void claimsABoardOnlyWhenItsTurnComes() {
+        save("first", AtsType.LEVER, Instant.now().minusSeconds(2));
+        save("second", AtsType.LEVER, Instant.now().minusSeconds(1));
+        var secondDuringTheFirst = new AtomicReference<ScheduledBoard>();
+        adapter.duringTheFirstFetch = () -> secondDuringTheFirst.set(board("second"));
+
+        poller.pollDueBoards();
+
+        // Claimed together with the first, its lease would be running out while it waits.
+        assertThat(secondDuringTheFirst.get().leaseOwner()).isNull();
+        assertThat(adapter.polled).containsExactly("first", "second");
+    }
+
+    @Test
+    void aCrawlerThatPausedPastItsLeaseDoesNotTouchTheNewOwnersBoard() {
+        save("ok", AtsType.LEVER, Instant.now().minusSeconds(1));
+        BoardPoller other = poller("b", new FakeAdapter());
+        var afterTheOther = new AtomicReference<ScheduledBoard>();
+        // While the first crawler hangs in its download, its lease ends and the other polls the board.
+        adapter.duringTheFirstFetch = () -> {
+            mongo.updateFirst(
+                    new Query(), new Update().set("leaseUntil", Instant.now().minusSeconds(1)), ScheduledBoard.class);
+            other.pollDueBoards();
+            afterTheOther.set(board("ok"));
+        };
+
+        poller.pollDueBoards();
+
+        // The late result still goes out, but with the older token: that is how the differ knows to ignore it.
+        var order = inOrder(publisher);
+        order.verify(publisher).publish(argThat(board -> board.fencingToken() == 2), any(), any());
+        order.verify(publisher).publish(argThat(board -> board.fencingToken() == 1), any(), any());
+        assertThat(board("ok")).isEqualTo(afterTheOther.get());
+    }
+
+    private BoardPoller poller(String owner, FakeAdapter adapter) {
+        var leases = new BoardLeases(mongo, new LeaseProperties(owner, Duration.ofSeconds(60)));
+        return new BoardPoller(leases, Map.of(AtsType.LEVER, adapter), publisher);
+    }
+
     private void save(String slug, AtsType adapter, Instant nextPollAt) {
-        mongo.insert(new ScheduledBoard(slug, slug, adapter, slug, null, 600, nextPollAt, null, BoardHealth.OK));
+        mongo.insert(new ScheduledBoard(
+                slug, slug, adapter, slug, null, 600, nextPollAt, null, BoardHealth.OK, null, null, null));
     }
 
     private ScheduledBoard board(String id) {
@@ -147,6 +192,7 @@ class BoardPollerTest {
     private static class FakeAdapter implements AtsAdapter {
 
         private final List<String> polled = new ArrayList<>();
+        private Runnable duringTheFirstFetch = () -> {};
 
         @Override
         public AtsType type() {
@@ -156,6 +202,9 @@ class BoardPollerTest {
         @Override
         public FetchResult fetch(Board board) {
             polled.add(board.slug());
+            Runnable now = duringTheFirstFetch;
+            duringTheFirstFetch = () -> {};
+            now.run();
             return switch (board.slug()) {
                 case "failed" -> FetchResult.failed(500, "HTTP 500");
                 case "throws" -> throw new IllegalStateException("a bug in the adapter");

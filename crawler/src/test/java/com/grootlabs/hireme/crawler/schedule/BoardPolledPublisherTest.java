@@ -35,7 +35,18 @@ class BoardPolledPublisherTest {
             .build();
     private static final FetchResult RESULT = FetchResult.success(200, null, null, List.of(JOB));
     private static final ScheduledBoard BOARD = new ScheduledBoard(
-            "acme.example", "acme-company", AtsType.LEVER, "acme", null, 600, POLLED_AT, null, BoardHealth.OK);
+            "acme.example",
+            "acme-company",
+            AtsType.LEVER,
+            "acme",
+            null,
+            600,
+            POLLED_AT,
+            null,
+            BoardHealth.OK,
+            "crawler-a",
+            POLLED_AT.plusSeconds(60),
+            7L);
 
     private KafkaTemplate<String, BoardPolled> kafka;
     private BoardPolledPublisher publisher;
@@ -66,6 +77,7 @@ class BoardPolledPublisherTest {
         assertThat(event.getAdapter()).isEqualTo("lever");
         assertThat(event.getPolledAt()).isEqualTo(POLLED_AT);
         assertThat(event.getHttpStatus()).isEqualTo(200);
+        assertThat(event.getFencingToken()).isEqualTo(7);
         assertThat(event.getJobs()).containsExactly(JOB);
     }
 

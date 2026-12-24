@@ -42,6 +42,11 @@ final class Polls {
                 .build();
     }
 
+    /** The same poll, from a crawler whose claim had this fencing token. Without it, the token is 0. */
+    static BoardPolled withToken(long fencingToken, BoardPolled poll) {
+        return BoardPolled.newBuilder(poll).setFencingToken(fencingToken).build();
+    }
+
     /** The open job that a poll of this board finds. */
     static Job openJob(String boardId, String externalId, Instant firstSeenAt) {
         return openJob(boardId, rawJob(externalId), firstSeenAt);

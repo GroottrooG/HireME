@@ -79,6 +79,7 @@ class BoardPolledFlowTest {
         assertThat(eventsOf("one-event", 1)).singleElement().satisfies(message -> {
             assertThat(message.value().getBoardId()).isEqualTo("one-event");
             assertThat(message.value().getAdapter()).isEqualTo("lever");
+            assertThat(message.value().getFencingToken()).isEqualTo(1);
             assertThat(message.value().getJobs()).singleElement().satisfies(job -> assertThat(job.getTitle())
                     .isEqualTo("Java Developer"));
         });
@@ -131,7 +132,8 @@ class BoardPolledFlowTest {
 
     private void saveDueBoard(String slug) {
         Instant due = Instant.now().minusSeconds(1);
-        mongo.save(new ScheduledBoard(slug, slug, AtsType.LEVER, slug, null, 600, due, null, BoardHealth.OK));
+        mongo.save(new ScheduledBoard(
+                slug, slug, AtsType.LEVER, slug, null, 600, due, null, BoardHealth.OK, null, null, null));
     }
 
     /** Reads the topic from the start until it has found the expected number of events, or 15 seconds have passed. */

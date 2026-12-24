@@ -12,6 +12,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * @param slug the company's name in its hiring system, or null if the board is found by its address
  * @param boardUrl the board's address, or null if the board is found by its slug
  * @param lastPolledAt null until the first poll
+ * @param leaseOwner the crawler that is polling this board now, or null when nobody is
+ * @param leaseUntil after this time any crawler may take the board, even if the owner never gave it back
+ * @param fencingToken goes up by one with every claim, and never down. Null until the first claim: boards stored
+ *     before leases existed have no such field, which is why it is not a long.
  */
 @Document("boards")
 public record ScheduledBoard(
@@ -23,4 +27,7 @@ public record ScheduledBoard(
         int pollIntervalSec,
         Instant nextPollAt,
         Instant lastPolledAt,
-        BoardHealth health) {}
+        BoardHealth health,
+        String leaseOwner,
+        Instant leaseUntil,
+        Long fencingToken) {}
