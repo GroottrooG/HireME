@@ -49,6 +49,7 @@ class BoardPolledPublisher {
 
     private static BoardPolled toEvent(ScheduledBoard board, FetchResult result, Instant polledAt) {
         return BoardPolled.newBuilder()
+                .setFencingToken(board.fencingToken())
                 .setBoardId(board.id())
                 .setCompanyId(board.companyId())
                 .setAdapter(board.adapter().name().toLowerCase(Locale.ROOT))

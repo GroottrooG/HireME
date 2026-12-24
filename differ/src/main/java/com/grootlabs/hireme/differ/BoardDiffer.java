@@ -21,6 +21,7 @@ class BoardDiffer {
 
     private final JobStore store;
     private final BoardBaselines baselines;
+    private final BoardFences fences;
     private final JobEventPublisher publisher;
 
     /**
@@ -32,6 +33,11 @@ class BoardDiffer {
         // A failed poll has no jobs, and comparing with it would close every job of the board.
         if (poll.getHttpStatus() != 200) {
             log.warn("Board {}: skipped a failed poll (HTTP {})", poll.getBoardId(), poll.getHttpStatus());
+            return;
+        }
+
+        if (!fences.letsThrough(poll.getBoardId(), poll.getFencingToken())) {
+            log.warn("Board {}: skipped stale poll (fencingToken={})", poll.getBoardId(), poll.getFencingToken());
             return;
         }
 

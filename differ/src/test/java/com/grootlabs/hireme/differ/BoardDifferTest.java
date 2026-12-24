@@ -5,8 +5,10 @@ import static com.grootlabs.hireme.differ.Polls.TUESDAY;
 import static com.grootlabs.hireme.differ.Polls.openJob;
 import static com.grootlabs.hireme.differ.Polls.poll;
 import static com.grootlabs.hireme.differ.Polls.postedJob;
+import static com.grootlabs.hireme.differ.Polls.withToken;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -19,6 +21,7 @@ import static org.mockito.Mockito.when;
 import com.grootlabs.hireme.schemas.RawJob;
 import java.time.Duration;
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Uses a fake store, baselines and publisher, so it needs no Docker. */
@@ -26,8 +29,14 @@ class BoardDifferTest {
 
     private final JobStore store = mock(JobStore.class);
     private final BoardBaselines baselines = mock(BoardBaselines.class);
+    private final BoardFences fences = mock(BoardFences.class);
     private final JobEventPublisher publisher = mock(JobEventPublisher.class);
-    private final BoardDiffer differ = new BoardDiffer(store, baselines, publisher);
+    private final BoardDiffer differ = new BoardDiffer(store, baselines, fences, publisher);
+
+    @BeforeEach
+    void letEveryPollThrough() {
+        when(fences.letsThrough(anyString(), anyLong())).thenReturn(true);
+    }
 
     @Test
     void publishesTheChangesAndThenSavesThem() {
@@ -52,6 +61,16 @@ class BoardDifferTest {
 
         verifyNoInteractions(publisher);
         verify(store, never()).save(any());
+    }
+
+    @Test
+    void aPollFromACrawlerThatLostTheBoardIsIgnored() {
+        when(fences.letsThrough("acme", 1)).thenReturn(false);
+
+        // Its old list has no jobs. Used, it would close every job of the board.
+        differ.onBoardPolled(withToken(1, poll("acme", TUESDAY)));
+
+        verifyNoInteractions(store, baselines, publisher);
     }
 
     @Test

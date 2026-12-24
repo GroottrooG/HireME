@@ -4,6 +4,7 @@ import static com.grootlabs.hireme.differ.Polls.MONDAY;
 import static com.grootlabs.hireme.differ.Polls.TUESDAY;
 import static com.grootlabs.hireme.differ.Polls.openJob;
 import static com.grootlabs.hireme.differ.Polls.poll;
+import static com.grootlabs.hireme.differ.Polls.withToken;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -65,6 +66,19 @@ class DifferFlowTest {
             assertThat(externalIds(received.opened)).containsExactly("3");
             assertThat(externalIds(received.closed)).containsExactly("1");
         });
+    }
+
+    @Test
+    void aLatePollFromACrawlerThatLostTheBoardClosesNothing() {
+        send(withToken(2, poll("fenced", TUESDAY, "1", "2")));
+        // Read from the board before job 2 was added, and published after the newer poll.
+        send(withToken(1, poll("fenced", MONDAY, "1")));
+        // Proves that the late poll was handled: this one is behind it on the same partition.
+        send(withToken(3, poll("fenced", TUESDAY, "1", "2", "3")));
+
+        await().atMost(LIMIT)
+                .untilAsserted(() -> assertThat(store.findByBoard("fenced")).hasSize(3));
+        assertThat(store.findByBoard("fenced")).extracting(Job::status).containsOnly(JobStatus.OPEN);
     }
 
     @Test
