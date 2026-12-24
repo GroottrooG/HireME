@@ -34,18 +34,21 @@ class AlertSenderTest {
     private static final Instant BEFORE_SENDING = NOW.plusSeconds(60);
     private static final Instant AFTER_SENDING = NOW.plusSeconds(62);
     private static final JobMatched MATCH = match().build();
+    private static final String LINK = "https://hireme.example/r/abc";
 
     private final TelegramClient telegram = mock(TelegramClient.class);
     private final CompanyDirectory companies = mock(CompanyDirectory.class);
+    private final ApplyLinks applyLinks = mock(ApplyLinks.class);
     private final AlertStore alerts = mock(AlertStore.class);
     private final AlertLatency latency = mock(AlertLatency.class);
     private final Clock clock = mock(Clock.class);
-    private final AlertSender sender = new AlertSender(telegram, companies, alerts, latency, clock);
+    private final AlertSender sender = new AlertSender(telegram, companies, applyLinks, alerts, latency, clock);
 
     @BeforeEach
     void knowGrowwAndMoveTheClock() {
         when(companies.find("groww.in")).thenReturn(Optional.of(new KnownCompany("groww.in", "Groww")));
         when(clock.instant()).thenReturn(BEFORE_SENDING, AFTER_SENDING);
+        when(applyLinks.linkFor(MATCH, BEFORE_SENDING)).thenReturn(LINK);
     }
 
     @Test
@@ -53,8 +56,7 @@ class AlertSenderTest {
         sender.onMatch(MATCH);
 
         var order = inOrder(telegram, alerts);
-        order.verify(telegram)
-                .sendWithButton(eq(CHAT), contains("<b>Groww</b>"), eq("Apply"), eq("https://example.com/jobs/1"));
+        order.verify(telegram).sendWithButton(eq(CHAT), contains("<b>Groww</b>"), eq("Apply"), eq(LINK));
         order.verify(alerts).save(new Alert("555:print-1", CHAT, "print-1", AFTER_SENDING, 62_000));
         verify(latency).record(Duration.ofSeconds(62));
     }
@@ -65,7 +67,7 @@ class AlertSenderTest {
 
         sender.onMatch(MATCH);
 
-        verifyNoInteractions(telegram, latency);
+        verifyNoInteractions(telegram, applyLinks, latency);
         verify(alerts, never()).save(any());
     }
 

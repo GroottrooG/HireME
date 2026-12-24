@@ -6,4 +6,7 @@ description = 'Public API for sign-up, subscriptions and the web app.'
 
 dependencies {
     implementation project(':common-schemas')
+    implementation libs.spring.boot.starter.data.mongodb
+    implementation libs.spring.boot.starter.webmvc
+    testImplementation libs.spring.boot.starter.webmvc.test
 }

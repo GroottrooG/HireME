@@ -22,6 +22,7 @@ class AlertSender {
 
     private final TelegramClient telegram;
     private final CompanyDirectory companies;
+    private final ApplyLinks applyLinks;
     private final AlertStore alerts;
     private final AlertLatency latency;
     private final Clock clock;
@@ -46,7 +47,9 @@ class AlertSender {
 
         // Send, then save. A crash in between sends the alert twice. Saved first, the crash would lose it: the retry
         // would find it stored and skip it.
-        telegram.sendWithButton(chatId, AlertMessage.html(match, company, clock.instant()), "Apply", match.getUrl());
+        Instant now = clock.instant();
+        String link = applyLinks.linkFor(match, now);
+        telegram.sendWithButton(chatId, AlertMessage.html(match, company, now), "Apply", link);
         Instant sentAt = clock.instant(); // again, so that the latency includes the call to Telegram
         Duration took = Duration.between(match.getFirstSeenAt(), sentAt);
         alerts.save(new Alert(Alert.idOf(chatId, jobId), chatId, jobId, sentAt, took.toMillis()));

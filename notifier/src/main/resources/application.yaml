@@ -32,3 +32,7 @@ notifier:
     poll-timeout: 30s
   polling:
     enabled: true
+  links:
+    # Where the api service is reachable from a phone, such as https://hireme.example. Then the Apply button goes
+    # through /r/{id}, which counts the click. Empty: the button opens the job directly and nothing is counted.
+    public-base-url: ${PUBLIC_BASE_URL:}
