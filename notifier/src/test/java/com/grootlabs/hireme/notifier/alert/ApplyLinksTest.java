@@ -1,7 +1,7 @@
 package com.grootlabs.hireme.notifier.alert;
 
-import static com.grootlabs.hireme.notifier.alert.Matches.CHAT;
 import static com.grootlabs.hireme.notifier.alert.Matches.NOW;
+import static com.grootlabs.hireme.notifier.alert.Matches.USER;
 import static com.grootlabs.hireme.notifier.alert.Matches.match;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -25,25 +25,24 @@ class ApplyLinksTest {
     void withCountingOffTheLinkIsTheJobItselfAndNothingIsStored() {
         var off = new ApplyLinks(mongo, new LinkProperties(""));
 
-        assertThat(off.linkFor(MATCH, NOW)).isEqualTo("https://example.com/jobs/1");
+        assertThat(off.linkFor(USER, MATCH, NOW)).isEqualTo("https://example.com/jobs/1");
         verifyNoInteractions(mongo);
     }
 
     @Test
     void storesTheLinkAndReturnsItsPublicAddress() {
-        String address = links.linkFor(MATCH, NOW);
+        String address = links.linkFor(USER, MATCH, NOW);
 
         var captor = ArgumentCaptor.forClass(ApplyLink.class);
         verify(mongo).insert(captor.capture());
         ApplyLink stored = captor.getValue();
-        assertThat(stored).isEqualTo(new ApplyLink(stored.id(), CHAT, "print-1", "https://example.com/jobs/1", NOW));
+        assertThat(stored).isEqualTo(new ApplyLink(stored.id(), USER, "print-1", "https://example.com/jobs/1", NOW));
         assertThat(address).isEqualTo("https://hireme.example/r/" + stored.id());
     }
 
     @Test
-    void theAddressIsRandomAndNotMadeFromTheChatOrTheJob() {
-        // The same match twice gives two addresses, so nobody can work one out from a chat id and a job. Looking for
-        // "555" in the address would fail now and then: a random id can contain it by chance.
-        assertThat(links.linkFor(MATCH, NOW)).isNotEqualTo(links.linkFor(MATCH, NOW));
+    void theAddressIsRandomAndNotMadeFromTheUserOrTheJob() {
+        // The same match twice gives two addresses, so nobody can work one out from a user and a job.
+        assertThat(links.linkFor(USER, MATCH, NOW)).isNotEqualTo(links.linkFor(USER, MATCH, NOW));
     }
 }

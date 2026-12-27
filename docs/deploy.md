@@ -222,6 +222,37 @@ If a schema changed, register it first (section 3, step 5).
 
 **Copy the compose file again** when `infra/docker-compose.prod.yml` changed in that merge.
 
+**Once, for KAN-58 (users with their own id):** the old user records cannot be read by the new version, and are deleted.
+Everybody sends `/start` and their filters again. Jobs and boards stay. The matcher and notifier must be stopped first:
+a new matcher with an old notifier would send alerts to chat 0. Kafka keeps the events meanwhile.
+
+1. Register the schemas (section 3, step 5). Old and new versions can both read the new schema.
+2. On the VM:
+   ```bash
+   cd ~/hireme
+   docker compose -f docker-compose.prod.yml pull
+   docker compose -f docker-compose.prod.yml stop matcher notifier
+   # Old records only: their ids are numbers (alerts have a chatId). New ones have text ids, so running it again is safe.
+   docker compose -f docker-compose.prod.yml exec -T mongodb mongosh --quiet hireme --eval '
+       print("users", db.users.deleteMany({ _id: { $type: "number" } }).deletedCount);
+       print("subscriptions", db.subscriptions.deleteMany({ _id: { $type: "number" } }).deletedCount);
+       print("alerts", db.alerts.deleteMany({ chatId: { $exists: true } }).deletedCount);
+       print("apply_links", db.apply_links.deleteMany({ chatId: { $exists: true } }).deletedCount);'
+   docker compose -f docker-compose.prod.yml up -d --wait
+   ```
+3. Send `/start` and a filter to the bot, and check that `/settings` shows it.
+
+The same `mongosh` command clears a local database.
+
+Going back to a version from before KAN-58: stop the matcher and notifier, delete the new user records, and only then
+set `IMAGE_TAG`. The old version cannot read them, and would not start. Everybody signs up once more.
+
+```bash
+docker compose -f docker-compose.prod.yml stop matcher notifier
+docker compose -f docker-compose.prod.yml exec -T mongodb mongosh --quiet hireme --eval '
+    db.users.drop(); db.subscriptions.drop(); db.alerts.drop();'
+```
+
 ## 5. Backups
 
 `mongo-backup.sh` dumps the `hireme` database into a gzipped archive, checks that it is not empty, keeps 7 days,

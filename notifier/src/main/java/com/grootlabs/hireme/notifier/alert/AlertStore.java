@@ -13,8 +13,8 @@ class AlertStore {
 
     private final MongoTemplate mongo;
 
-    boolean wasSent(long chatId, String jobId) {
-        return mongo.exists(Query.query(Criteria.where("_id").is(Alert.idOf(chatId, jobId))), Alert.class);
+    boolean wasSent(String userId, String jobId, String channel) {
+        return mongo.exists(Query.query(Criteria.where("_id").is(Alert.idOf(userId, jobId, channel))), Alert.class);
     }
 
     void save(Alert alert) {

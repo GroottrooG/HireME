@@ -45,7 +45,7 @@ import org.testcontainers.mongodb.MongoDBContainer;
  */
 class NewJobToAlertTest {
 
-    private static final long CHAT = 555;
+    private static final String USER = "user-1";
     private static final String SEND_MESSAGE = "/bot123456:test-token/sendMessage";
 
     private static final ConfluentKafkaContainer KAFKA =
@@ -113,7 +113,17 @@ class NewJobToAlertTest {
         MongoTemplate mongo = start(NotifierApplication.class, "notifier").getBean(MongoTemplate.class);
         // What /start, /keywords java and /locations bangalore store.
         mongo.insert(
-                new Document("_id", CHAT)
+                new Document("_id", USER)
+                        .append("createdAt", Date.from(now))
+                        .append(
+                                "channels",
+                                List.of(new Document("type", "telegram")
+                                        .append("address", "555")
+                                        .append("verified", true)
+                                        .append("enabled", true))),
+                "users");
+        mongo.insert(
+                new Document("_id", USER)
                         .append("keywords", List.of("java"))
                         .append("locations", List.of("bangalore"))
                         .append("companies", List.of())

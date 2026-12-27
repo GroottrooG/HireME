@@ -10,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** Measures how long alerts take, from when we first saw a job until Telegram accepted the alert. */
+/** Measures how long alerts take, from when we first saw a job until the channel accepted the alert. */
 @Slf4j
 @Component
 class AlertLatency {

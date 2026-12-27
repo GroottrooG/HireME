@@ -6,6 +6,9 @@ import com.grootlabs.hireme.notifier.subscription.FilterParser;
 import com.grootlabs.hireme.notifier.subscription.InvalidFilterException;
 import com.grootlabs.hireme.notifier.subscription.Subscription;
 import com.grootlabs.hireme.notifier.subscription.SubscriptionStore;
+import com.grootlabs.hireme.notifier.user.Channel;
+import com.grootlabs.hireme.notifier.user.User;
+import com.grootlabs.hireme.notifier.user.UserStore;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +25,7 @@ import org.springframework.stereotype.Component;
 class CommandHandler {
 
     private final SubscriptionStore store;
+    private final UserStore users;
     private final CompanyDirectory companies;
     private final Clock clock;
 
@@ -49,7 +53,8 @@ class CommandHandler {
         return switch (command) {
             case "start" -> start(chatId);
             case "stop" -> stop(chatId);
-            case "settings" -> orNotStarted(store.find(chatId).map(Replies::settings));
+            case "settings" ->
+                orNotStarted(userIdOf(chatId).flatMap(store::find).map(Replies::settings));
             case "keywords" -> setFilter(chatId, Filter.KEYWORDS, argument);
             case "locations" -> setFilter(chatId, Filter.LOCATIONS, argument);
             case "companies" -> companies(chatId, argument);
@@ -59,13 +64,14 @@ class CommandHandler {
 
     // Turning alerts on and off is rare and matters, so it is logged at info. Filter changes stay at debug.
     private String start(long chatId) {
-        Subscription subscription = store.start(chatId, clock.instant());
+        User user = users.signUp(Channel.telegram(chatId), clock.instant());
+        Subscription subscription = store.start(user.id());
         log.info("Chat {}: alerts on", chatId);
         return Replies.welcome(subscription);
     }
 
     private String stop(long chatId) {
-        Optional<Subscription> stopped = store.stop(chatId);
+        Optional<Subscription> stopped = userIdOf(chatId).flatMap(store::stop);
         stopped.ifPresent(subscription -> log.info("Chat {}: alerts off", chatId));
         return orNotStarted(stopped.map(subscription -> Replies.stopped()));
     }
@@ -73,7 +79,9 @@ class CommandHandler {
     private String setFilter(long chatId, Filter filter, String argument) {
         try {
             List<String> values = FilterParser.parse(argument);
-            return orNotStarted(store.setFilter(chatId, filter, values).map(Replies::saved));
+            return orNotStarted(userIdOf(chatId)
+                    .flatMap(userId -> store.setFilter(userId, filter, values))
+                    .map(Replies::saved));
         } catch (InvalidFilterException e) {
             return Replies.invalid(e.getMessage(), filter);
         }
@@ -102,7 +110,14 @@ class CommandHandler {
         if (!unknown.isEmpty()) {
             return Replies.unknownCompanies(unknown); // save nothing: half a list would be confusing
         }
-        return orNotStarted(store.setFilter(chatId, Filter.COMPANIES, domains).map(Replies::saved));
+        return orNotStarted(userIdOf(chatId)
+                .flatMap(userId -> store.setFilter(userId, Filter.COMPANIES, domains))
+                .map(Replies::saved));
+    }
+
+    /** Telegram gives us a chat, and the stores want our own user id. Empty if the user never sent /start. */
+    private Optional<String> userIdOf(long chatId) {
+        return users.findByChannel(Channel.TELEGRAM, Long.toString(chatId)).map(User::id);
     }
 
     /** An empty Optional means the user never sent /start. */

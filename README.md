@@ -115,9 +115,10 @@ sent as several messages, cut between lines.
 Values are split on commas, trimmed and lower-cased. Repeats and empty values are dropped. A filter takes at most 20
 values of at most 40 characters, and `any` on its own removes the filter. Anything else gets the help message.
 
-Users are stored in the MongoDB collection `users`, and their filters in `subscriptions`. Both use the chat id as
-`_id`. Companies are stored by domain, such as `groww.in`, and are read from `companies`, which the crawler fills. So
-the crawler must have run once before `/companies` can list anything.
+Users are stored in the MongoDB collection `users`, with a random id of their own and the channels that reach them (for
+now only Telegram, see [ADR 6](docs/adr/0006-users-with-their-own-id-and-a-list-of-channels.md)). Their filters are in
+`subscriptions`, under the same id. Companies are stored by domain, such as `groww.in`, and are read from `companies`,
+which the crawler fills. So the crawler must have run once before `/companies` can list anything.
 
 ### The bot token
 

@@ -32,10 +32,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 @Import({MongoTestContainer.class, KafkaTestContainer.class})
 class MatcherFlowTest {
 
-    private static final long JAVA_FAN = 1;
-    private static final long GO_FAN = 2;
-    private static final long STOPPED = 3;
-    private static final long ANYTHING = 4;
+    private static final String JAVA_FAN = "java-fan";
+    private static final String GO_FAN = "go-fan";
+    private static final String STOPPED = "stopped";
+    private static final String ANYTHING = "anything";
 
     // Kafka keeps milliseconds, and Java's clock can be finer.
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
@@ -69,7 +69,7 @@ class MatcherFlowTest {
         send(job("Java Developer", "Pune").setFirstSeenAt(now).setPostedAt(now));
 
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(received.matches)
-                .extracting(JobMatched::getChatId)
+                .extracting(JobMatched::getUserId)
                 .containsExactlyInAnyOrder(JAVA_FAN, ANYTHING));
         assertThat(received.matches).allSatisfy(match -> {
             assertThat(match.getTitle()).isEqualTo("Java Developer");
@@ -86,8 +86,8 @@ class MatcherFlowTest {
         jobs.send("jobs.new", "one-key", job.build()).join();
     }
 
-    private static Subscription subscription(long chatId, List<String> keywords, boolean active) {
-        return new Subscription(chatId, keywords, List.of(), List.of(), active);
+    private static Subscription subscription(String userId, List<String> keywords, boolean active) {
+        return new Subscription(userId, keywords, List.of(), List.of(), active);
     }
 
     /** Collects the matches. Its own group, so that it does not share events with anyone. */
