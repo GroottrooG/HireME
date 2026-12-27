@@ -5,17 +5,18 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 /**
- * An alert that we sent.
+ * An alert that we sent. One for each channel: if one channel fails, only that one is tried again.
  *
- * @param id the user and the job together, so that there is at most one per user and job
- * @param chatId the user
+ * @param id the user, the job and the channel together, so that there is at most one of each
+ * @param userId the user
  * @param jobId the job's fingerprint
- * @param latencyMs from when we first saw the job until Telegram accepted the alert
+ * @param channel the type of the channel it went to, such as "telegram"
+ * @param latencyMs from when we first saw the job until the channel accepted the alert
  */
 @Document("alerts")
-record Alert(@Id String id, long chatId, String jobId, Instant sentAt, long latencyMs) {
+record Alert(@Id String id, String userId, String jobId, String channel, Instant sentAt, long latencyMs) {
 
-    static String idOf(long chatId, String jobId) {
-        return chatId + ":" + jobId;
+    static String idOf(String userId, String jobId, String channel) {
+        return userId + ":" + jobId + ":" + channel;
     }
 }

@@ -98,7 +98,10 @@ services:
             --topic "$$topic" --partitions 3 --replication-factor 1
         done
         # A big board is almost 1 MB compressed, which is the default limit.
-        kafka-configs --bootstrap-server kafka:9092 --alter --topic board.polled --add-config max.message.bytes=5242880
+        # Kept for 1 day, not 7: polls are about 1.6 GB a day, and each one has the full list of jobs, so nobody needs an
+        # old one. In files of 128 MB, not 1 GB, because Kafka only deletes whole files.
+        kafka-configs --bootstrap-server kafka:9092 --alter --topic board.polled \
+          --add-config max.message.bytes=5242880,retention.ms=86400000,segment.bytes=134217728
     restart: "no"
     logging: *logging
 

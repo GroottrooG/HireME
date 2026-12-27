@@ -19,14 +19,15 @@ class ApplyLinks {
      * Stores the link before returning it, so it works as soon as the alert arrives. A failed send that Kafka tries
      * again leaves an unused link behind, which is harmless: nobody has its address.
      *
+     * @param userId who gets the alert
      * @return a link that counts the click, or the job's own address when counting is off
      */
-    String linkFor(JobMatched match, Instant now) {
+    String linkFor(String userId, JobMatched match, Instant now) {
         if (!properties.countsClicks()) {
             return match.getUrl();
         }
         String id = UUID.randomUUID().toString();
-        mongo.insert(new ApplyLink(id, match.getChatId(), match.getFingerprint(), match.getUrl(), now));
+        mongo.insert(new ApplyLink(id, userId, match.getFingerprint(), match.getUrl(), now));
         return properties.publicBaseUrl() + "/r/" + id;
     }
 }

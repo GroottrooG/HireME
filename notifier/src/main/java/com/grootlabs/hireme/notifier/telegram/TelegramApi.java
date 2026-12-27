@@ -34,7 +34,7 @@ public final class TelegramApi {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Message(@JsonProperty("message_id") long messageId, Chat chat, String text) {}
 
-    /** For a private chat with the bot, the id is the user's: we use it as the user id. */
+    /** For a private chat with the bot, the id is the user's. We store it as the address of their channel. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Chat(long id) {}
 

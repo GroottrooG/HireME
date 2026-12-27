@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "JobMatched",
+  "namespace": "com.grootlabs.hireme.schemas",
+  "doc": "A new job fits one user's filters. Used on matches, one event per user and job.",
+  "fields": [
+    { "name": "chatId", "type": "long", "doc": "The user's Telegram chat, which is also their user id." },
+    { "name": "fingerprint", "type": "string", "doc": "The job, as in JobEvent." },
+    { "name": "companyId", "type": "string" },
+    { "name": "title", "type": "string" },
+    { "name": "locations", "type": { "type": "array", "items": "string" } },
+    { "name": "url", "type": "string" },
+    { "name": "firstSeenAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "postedAt", "type": ["null", { "type": "long", "logicalType": "timestamp-millis" }], "default": null }
+  ]
+}

@@ -15,4 +15,4 @@ import org.springframework.data.mongodb.core.mapping.Document;
  */
 @Document("subscriptions")
 record Subscription(
-        @Id long chatId, List<String> keywords, List<String> locations, List<String> companies, boolean active) {}
+        @Id String userId, List<String> keywords, List<String> locations, List<String> companies, boolean active) {}

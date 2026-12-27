@@ -67,6 +67,6 @@ class JobMatcherTest {
 
     private static boolean matches(
             List<String> keywords, List<String> locations, List<String> companies, JobEvent job) {
-        return JobMatcher.matches(new Subscription(555, keywords, locations, companies, true), job);
+        return JobMatcher.matches(new Subscription("user-1", keywords, locations, companies, true), job);
     }
 }

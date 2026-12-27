@@ -8,14 +8,15 @@ import java.util.List;
 final class Matches {
 
     static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
+    static final String USER = "user-1";
     static final long CHAT = 555;
 
     private Matches() {}
 
-    /** A Java job at Groww, posted and first seen at {@link #NOW}, for user {@link #CHAT}. */
+    /** A Java job at Groww, posted and first seen at {@link #NOW}, for user {@link #USER}. */
     static JobMatched.Builder match() {
         return JobMatched.newBuilder()
-                .setChatId(CHAT)
+                .setUserId(USER)
                 .setFingerprint("print-1")
                 .setCompanyId("groww.in")
                 .setTitle("Java Developer")

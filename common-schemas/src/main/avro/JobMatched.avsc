@@ -4,7 +4,8 @@
   "namespace": "com.grootlabs.hireme.schemas",
   "doc": "A new job fits one user's filters. Used on matches, one event per user and job.",
   "fields": [
-    { "name": "chatId", "type": "long", "doc": "The user's Telegram chat, which is also their user id." },
+    { "name": "chatId", "type": "long", "default": 0, "doc": "Old, do not use: the user's Telegram chat, in events from before users had their own id. 0 in new events. Has a default so that a later version can remove it." },
+    { "name": "userId", "type": ["null", "string"], "default": null, "doc": "The user. Null only in events from before users had their own id: those have chatId." },
     { "name": "fingerprint", "type": "string", "doc": "The job, as in JobEvent." },
     { "name": "companyId", "type": "string" },
     { "name": "title", "type": "string" },

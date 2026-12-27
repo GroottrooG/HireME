@@ -21,7 +21,7 @@ class MatchPublisher {
     private final KafkaTemplate<String, JobMatched> kafka;
 
     /**
-     * Publishes one event per user, and returns once Kafka has stored them all. The key is the chat id, so one user's
+     * Publishes one event per user, and returns once Kafka has stored them all. The key is the user id, so one user's
      * alerts stay in order.
      *
      * @throws PublishException if Kafka did not store one of them
@@ -30,8 +30,8 @@ class MatchPublisher {
         List<CompletableFuture<?>> sends = new ArrayList<>(matched.size());
         try {
             for (Subscription subscription : matched) {
-                long chatId = subscription.chatId();
-                sends.add(kafka.send(MATCHES, Long.toString(chatId), toEvent(job, chatId)));
+                String userId = subscription.userId();
+                sends.add(kafka.send(MATCHES, userId, toEvent(job, userId)));
             }
             CompletableFuture.allOf(sends.toArray(CompletableFuture[]::new)).get();
         } catch (InterruptedException e) {
@@ -46,9 +46,9 @@ class MatchPublisher {
         }
     }
 
-    private static JobMatched toEvent(JobEvent job, long chatId) {
+    private static JobMatched toEvent(JobEvent job, String userId) {
         return JobMatched.newBuilder()
-                .setChatId(chatId)
+                .setUserId(userId)
                 .setFingerprint(job.getFingerprint())
                 .setCompanyId(job.getCompanyId())
                 .setTitle(job.getTitle())

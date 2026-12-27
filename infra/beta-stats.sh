@@ -13,6 +13,6 @@ docker compose -f "$HIREME_DIR/docker-compose.prod.yml" exec -T mongodb mongosh 
     print("Users with filters:  " + db.subscriptions.countDocuments(hasFilter));
     print("Users with alerts on:" + " " + db.subscriptions.countDocuments({ active: true }));
     print("Alerts sent:         " + db.alerts.countDocuments());
-    print("Users with an alert: " + db.alerts.distinct("chatId").length);
+    print("Users with an alert: " + db.alerts.distinct("userId").length);
     print("Alerts clicked:      " + db.apply_links.countDocuments({ clicks: { $gt: 0 } }));
     print("Apply clicks:        " + (clicks.length ? clicks[0].n : 0));'
